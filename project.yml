@@ -1,0 +1,48 @@
+name: Gym
+options:
+  bundleIdPrefix: com.gowtham
+targets:
+  Gym:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Sources, Shared]
+    info:
+      path: Sources/Info.plist
+      properties:
+        UILaunchScreen: {}
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gowtham.gym
+        DEVELOPMENT_TEAM: HFDV4AY9GY
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_ENTITLEMENTS: Sources/Gym.entitlements
+    dependencies:
+      - target: GymWidgetExtension
+        embed: true
+
+  GymWidgetExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Widget, Shared]
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Gym Widget
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gowtham.gym.widget
+        DEVELOPMENT_TEAM: HFDV4AY9GY
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_ENTITLEMENTS: Widget/GymWidget.entitlements
