@@ -138,10 +138,11 @@ struct ExerciseLogView: View {
     }
 
     private func save() {
+        let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         let entry = WorkoutLogEntry(
             exerciseName: exercise.name, bodyPart: exercise.bodyPart, date: Date(),
             sets: sets.filter { $0.weight > 0 || $0.reps > 0 },
-            rpe: workoutStore.rpeEnabled ? rpe : nil, notes: notes
+            rpe: workoutStore.rpeEnabled ? rpe : nil, notes: trimmedNotes
         )
         workoutStore.logEntry(entry)
         dismiss()

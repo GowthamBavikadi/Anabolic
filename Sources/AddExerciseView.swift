@@ -32,11 +32,12 @@ struct AddExerciseView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") {
-                        let exercise = workoutStore.addCustomExercise(name: name, bodyPart: bodyPart)
+                        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let exercise = workoutStore.addCustomExercise(name: trimmedName, bodyPart: bodyPart)
                         onCreated(exercise)
                         dismiss()
                     }
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
             .onAppear { name = initialName }

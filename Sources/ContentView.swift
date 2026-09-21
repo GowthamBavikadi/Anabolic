@@ -168,6 +168,12 @@ final class NutritionStore: ObservableObject {
         refreshToday()
     }
 
+    func deleteEntry(_ entry: FoodEntry) {
+        let key = dateString(Date())
+        entriesByDate[key]?.removeAll { $0.id == entry.id }
+        refreshToday()
+    }
+
     func stats(for date: Date) -> DayStats {
         history[Calendar.current.startOfDay(for: date)]
             ?? DayStats(calorieProgress: 0, proteinProgress: 0, waterProgress: 0)
@@ -192,4 +198,3 @@ final class NutritionStore: ObservableObject {
 #Preview {
     ContentView()
 }
-

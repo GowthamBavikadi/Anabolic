@@ -20,9 +20,9 @@ struct AddCustomFoodView: View {
     @State private var cholesterol = ""
 
     private var isValid: Bool {
-        !name.trimmingCharacters(in: .whitespaces).isEmpty &&
-        !servingSize.trimmingCharacters(in: .whitespaces).isEmpty &&
-        Double(calories) != nil
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        !servingSize.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        Double(calories.trimmingCharacters(in: .whitespacesAndNewlines)) != nil
     }
 
     var body: some View {
@@ -80,14 +80,22 @@ struct AddCustomFoodView: View {
     }
 
     private func save() {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedBrand = brand.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedServing = servingSize.trimmingCharacters(in: .whitespacesAndNewlines)
         let entry = FoodEntry(
-            name: name, brand: brand.isEmpty ? nil : brand,
-            calories: Double(calories) ?? 0, protein: Double(protein) ?? 0,
-            carbs: Double(carbs) ?? 0, fat: Double(fat) ?? 0,
-            servingSize: servingSize, meal: meal,
-            saturatedFat: Double(saturatedFat) ?? 0, fiber: Double(fiber) ?? 0,
-            sugar: Double(sugar) ?? 0, sodium: Double(sodium) ?? 0,
-            cholesterol: Double(cholesterol) ?? 0, isCustom: true
+            name: trimmedName, brand: trimmedBrand.isEmpty ? nil : trimmedBrand,
+            calories: Double(calories.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
+            protein: Double(protein.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
+            carbs: Double(carbs.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
+            fat: Double(fat.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
+            servingSize: trimmedServing, meal: meal,
+            saturatedFat: Double(saturatedFat.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
+            fiber: Double(fiber.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
+            sugar: Double(sugar.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
+            sodium: Double(sodium.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
+            cholesterol: Double(cholesterol.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
+            isCustom: true
         )
         Task {
             await store.addEntry(entry)

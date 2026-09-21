@@ -6,9 +6,10 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
+                VStack(spacing: 20) {
+                    HeaderRow()
+
                     SummaryRing(nutrition: store.today, goal: store.goal)
-                        .padding(.top, 8)
 
                     VStack(spacing: 12) {
                         ForEach(MealType.allCases) { meal in
@@ -16,39 +17,66 @@ struct HomeView: View {
                                 meal: meal,
                                 entries: store.today.entries(for: meal),
                                 calories: store.today.calories(for: meal),
-                                onCopyYesterday: { store.copyYesterday(meal: meal) }
+                                onCopyYesterday: { store.copyYesterday(meal: meal) },
+                                onDelete: { entry in store.deleteEntry(entry) }
                             )
                         }
                         WaterCard()
                     }
                     .padding(.horizontal)
                 }
+                .padding(.bottom, 20)
             }
             .background(Theme.background)
-            .navigationTitle("Today")
+            .navigationBarHidden(true)
             .navigationDestination(for: FoodEntry.self) { entry in
                 FoodDetailView(entry: entry)
             }
             .task {
                 await store.loadToday()
             }
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink {
-                        GoalSettingsView()
-                    } label: {
-                        Image(systemName: "slider.horizontal.3")
-                    }
+        }
+    }
+}
+
+// A fully custom header, styled after Apple Health's own pattern: a small
+// fixed nav area with icon buttons, and a large title that lives IN the
+// scrollable content — never fights with a system large-title transition.
+private struct HeaderRow: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                NavigationLink {
+                    GoalSettingsView()
+                } label: {
+                    IconBadge(systemName: "slider.horizontal.3", color: .orange)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        CalendarView()
-                    } label: {
-                        Image(systemName: "calendar")
-                    }
+                Spacer()
+                NavigationLink {
+                    CalendarView()
+                } label: {
+                    IconBadge(systemName: "calendar", color: .orange)
                 }
             }
+            Text("Today")
+                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
         }
+        .padding(.horizontal)
+        .padding(.top, 8)
+    }
+}
+
+private struct IconBadge: View {
+    let systemName: String
+    let color: Color
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(color)
+            .frame(width: 40, height: 40)
+            .background(color.opacity(0.16), in: Circle())
     }
 }
 
@@ -60,33 +88,39 @@ private struct SummaryRing: View {
     private var progress: Double { min(nutrition.totalCalories / goal.calories, 1) }
 
     var body: some View {
-        HStack(spacing: 28) {
+        HStack(spacing: 24) {
             ZStack {
                 Circle()
-                    .stroke(Color.white.opacity(0.1), lineWidth: 12)
+                    .stroke(Color.white.opacity(0.08), lineWidth: 14)
                 Circle()
                     .trim(from: 0, to: progress)
-                    .stroke(HealthRingColors.calories, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                    .stroke(
+                        AngularGradient(
+                            colors: [HealthRingColors.calories.opacity(0.6), HealthRingColors.calories],
+                            center: .center, startAngle: .degrees(0), endAngle: .degrees(360)
+                        ),
+                        style: StrokeStyle(lineWidth: 14, lineCap: .round)
+                    )
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 2) {
                     Text("\(Int(remaining))")
-                        .font(.system(size: 26, weight: .semibold, design: .rounded))
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                     Text("cal left")
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
-            .frame(width: 128, height: 128)
+            .frame(width: 130, height: 130)
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 MacroRow(label: "Protein", value: nutrition.totalProtein, goal: goal.protein, color: HealthRingColors.protein)
                 MacroRow(label: "Carbs", value: nutrition.totalCarbs, goal: goal.carbs, color: .teal)
                 MacroRow(label: "Fat", value: nutrition.totalFat, goal: goal.fat, color: .orange)
             }
         }
-        .padding()
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(18)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .padding(.horizontal)
     }
 }
@@ -98,24 +132,24 @@ private struct MacroRow: View {
     let color: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text(label).font(.subheadline).foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Text("\(Int(value))g / \(Int(goal))g")
-                    .font(.subheadline.weight(.medium))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.white.opacity(0.1))
                     Capsule().fill(color)
-                        .frame(width: geo.size.width * min(value / goal, 1))
+                        .frame(width: geo.size.width * min(value / max(goal, 1), 1))
                 }
             }
-            .frame(height: 6)
+            .frame(height: 7)
         }
-        .frame(width: 190)
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -124,44 +158,71 @@ private struct MealCard: View {
     let entries: [FoodEntry]
     let calories: Double
     var onCopyYesterday: () -> Void
+    var onDelete: (FoodEntry) -> Void
 
     @State private var expanded = false
     @State private var dragOffset: CGFloat = 0
+    @GestureState private var dragTranslation: CGFloat = 0
     private let actionWidth: CGFloat = 84
+    private let cornerRadius: CGFloat = 18
+
+    private var mealColor: Color {
+        switch meal {
+        case .breakfast: return .orange
+        case .lunch: return .yellow
+        case .snacks: return HealthRingColors.protein
+        case .dinner: return .indigo
+        }
+    }
+
+    private var displayOffset: CGFloat {
+        min(max(dragOffset + dragTranslation, 0), actionWidth)
+    }
 
     var body: some View {
         ZStack(alignment: .leading) {
-            HStack(spacing: 0) {
-                Button {
-                    onCopyYesterday()
-                    withAnimation(.snappy) { dragOffset = 0 }
-                } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: "arrow.uturn.backward.circle.fill")
-                            .font(.title3)
-                        Text("Copy")
-                            .font(.caption2)
+            // The reveal layer is the SAME rounded shape as the card itself,
+            // so however much of it shows during the drag is always correctly rounded.
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(LinearGradient(colors: [.blue, .cyan], startPoint: .leading, endPoint: .trailing))
+                .overlay(alignment: .leading) {
+                    Button {
+                        onCopyYesterday()
+                        withAnimation(.snappy) { dragOffset = 0 }
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: "arrow.uturn.backward.circle.fill")
+                                .font(.title2)
+                            Text("Copy")
+                                .font(.caption2.weight(.semibold))
+                        }
+                        .foregroundStyle(.white)
+                        .frame(width: actionWidth)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
                     }
-                    .foregroundStyle(.white)
-                    .frame(width: actionWidth)
-                    .frame(maxHeight: .infinity)
+                    .buttonStyle(.plain)
                 }
-                .background(Color.blue)
-                Spacer()
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
 
             cardBody
-                .offset(x: dragOffset)
-                .gesture(
-                    DragGesture()
-                        .onChanged { value in
-                            guard value.translation.width > 0 else { return }
-                            dragOffset = min(value.translation.width, actionWidth)
+                .offset(x: displayOffset)
+                // simultaneousGesture lets the parent ScrollView keep receiving vertical
+                // pan touches at the same time — a plain .gesture() here would claim every
+                // touch that starts on the card, blocking scrolling anywhere except the
+                // small margins above/below all the cards.
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 15)
+                        .updating($dragTranslation) { value, state, _ in
+                            // Only treat clearly-horizontal drags as the swipe gesture;
+                            // vertical drags pass straight through to the ScrollView.
+                            guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                            state = value.translation.width
                         }
                         .onEnded { value in
+                            guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                            let proposed = dragOffset + value.translation.width
                             withAnimation(.snappy) {
-                                dragOffset = dragOffset > actionWidth / 2 ? actionWidth : 0
+                                dragOffset = proposed > actionWidth / 2 ? actionWidth : 0
                             }
                         }
                 )
@@ -173,8 +234,16 @@ private struct MealCard: View {
             Button {
                 withAnimation(.snappy) { expanded.toggle() }
             } label: {
-                HStack {
-                    Label(meal.rawValue, systemImage: meal.icon)
+                HStack(spacing: 12) {
+                    ZStack {
+                        Circle().fill(mealColor.opacity(0.18))
+                        Image(systemName: meal.icon)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(mealColor)
+                    }
+                    .frame(width: 34, height: 34)
+
+                    Text(meal.rawValue)
                         .font(.headline)
                         .foregroundStyle(.white)
                     Spacer()
@@ -206,26 +275,7 @@ private struct MealCard: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(entries) { entry in
-                        NavigationLink(value: entry) {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(entry.name).font(.subheadline.weight(.medium)).foregroundStyle(.white)
-                                    if let brand = entry.brand {
-                                        Text(brand).font(.caption).foregroundStyle(Theme.textSecondary)
-                                    }
-                                }
-                                Spacer()
-                                Text("\(Int(entry.calories)) cal")
-                                    .font(.subheadline)
-                                    .foregroundStyle(Theme.textSecondary)
-                                Image(systemName: "chevron.right")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(Theme.textTertiary)
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 10)
-                        }
-                        .buttonStyle(.plain)
+                        EntryRow(entry: entry, onDelete: { onDelete(entry) })
                         if entry != entries.last {
                             Divider().overlay(Theme.border).padding(.leading, 16)
                         }
@@ -234,7 +284,48 @@ private struct MealCard: View {
                 .padding(.bottom, 8)
             }
         }
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+    }
+}
+
+private struct EntryRow: View {
+    let entry: FoodEntry
+    var onDelete: () -> Void
+    @State private var showingDeleteConfirm = false
+
+    var body: some View {
+        HStack {
+            NavigationLink(value: entry) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.name).font(.subheadline.weight(.medium)).foregroundStyle(.white)
+                        if let brand = entry.brand {
+                            Text(brand).font(.caption).foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    Spacer()
+                    Text("\(Int(entry.calories)) cal")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            Button {
+                showingDeleteConfirm = true
+            } label: {
+                Image(systemName: "trash")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            .buttonStyle(.plain)
+            Image(systemName: "chevron.right")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Theme.textTertiary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .confirmationDialog("Delete this entry?", isPresented: $showingDeleteConfirm, titleVisibility: .visible) {
+            Button("Delete", role: .destructive, action: onDelete)
+        }
     }
 }
 
@@ -243,10 +334,14 @@ private struct WaterCard: View {
     private let step: Double = 250
 
     var body: some View {
-        HStack(spacing: 16) {
-            Image(systemName: "drop.fill")
-                .font(.title3)
-                .foregroundStyle(HealthRingColors.water)
+        HStack(spacing: 14) {
+            ZStack {
+                Circle().fill(HealthRingColors.water.opacity(0.18))
+                Image(systemName: "drop.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(HealthRingColors.water)
+            }
+            .frame(width: 34, height: 34)
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
@@ -260,10 +355,10 @@ private struct WaterCard: View {
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color.white.opacity(0.1))
                         Capsule().fill(HealthRingColors.water)
-                            .frame(width: geo.size.width * min(store.today.water / store.goal.water, 1))
+                            .frame(width: geo.size.width * min(store.today.water / max(store.goal.water, 1), 1))
                     }
                 }
-                .frame(height: 6)
+                .frame(height: 7)
             }
 
             HStack(spacing: 10) {
@@ -283,11 +378,10 @@ private struct WaterCard: View {
             .font(.title3)
         }
         .padding(16)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 
 #Preview {
     HomeView().environmentObject(NutritionStore())
 }
-

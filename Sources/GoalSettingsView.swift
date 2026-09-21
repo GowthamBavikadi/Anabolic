@@ -35,7 +35,7 @@ struct GoalSettingsView: View {
             Section("Macros — edit any value directly") {
                 macroField("Protein", text: $proteinText, unit: "g", color: HealthRingColors.protein)
                 Button("Set to 2× body weight") {
-                    if let weight = Double(weightText) {
+                    if let weight = Double(weightText.trimmingCharacters(in: .whitespacesAndNewlines)) {
                         proteinText = String(Int(weight * 2))
                     }
                 }
@@ -44,7 +44,7 @@ struct GoalSettingsView: View {
 
                 macroField("Fat", text: $fatText, unit: "g", color: .orange)
                 Button("Set to 24% of calories") {
-                    if let cal = Double(calorieText) {
+                    if let cal = Double(calorieText.trimmingCharacters(in: .whitespacesAndNewlines)) {
                         fatText = String(Int((cal * 0.24) / 9))
                     }
                 }
@@ -53,7 +53,9 @@ struct GoalSettingsView: View {
 
                 macroField("Carbs", text: $carbsText, unit: "g", color: .teal)
                 Button("Fill remaining calories as carbs") {
-                    if let cal = Double(calorieText), let p = Double(proteinText), let f = Double(fatText) {
+                    if let cal = Double(calorieText.trimmingCharacters(in: .whitespacesAndNewlines)),
+                       let p = Double(proteinText.trimmingCharacters(in: .whitespacesAndNewlines)),
+                       let f = Double(fatText.trimmingCharacters(in: .whitespacesAndNewlines)) {
                         let remaining = max(cal - (p * 4) - (f * 9), 0)
                         carbsText = String(Int(remaining / 4))
                     }
@@ -103,11 +105,11 @@ struct GoalSettingsView: View {
     }
 
     private func save() {
-        if let value = Double(calorieText) { store.goal.calories = value }
-        if let value = Double(weightText) { store.goal.bodyWeight = value }
-        if let value = Double(proteinText) { store.goal.protein = value }
-        if let value = Double(fatText) { store.goal.fat = value }
-        if let value = Double(carbsText) { store.goal.carbs = value }
+        if let value = Double(calorieText.trimmingCharacters(in: .whitespacesAndNewlines)) { store.goal.calories = value }
+        if let value = Double(weightText.trimmingCharacters(in: .whitespacesAndNewlines)) { store.goal.bodyWeight = value }
+        if let value = Double(proteinText.trimmingCharacters(in: .whitespacesAndNewlines)) { store.goal.protein = value }
+        if let value = Double(fatText.trimmingCharacters(in: .whitespacesAndNewlines)) { store.goal.fat = value }
+        if let value = Double(carbsText.trimmingCharacters(in: .whitespacesAndNewlines)) { store.goal.carbs = value }
         dismiss()
     }
 }

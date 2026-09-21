@@ -11,8 +11,17 @@ struct LogView: View {
                     NavigationLink {
                         AddCustomFoodView()
                     } label: {
-                        Label("Add Custom Food or Recipe", systemImage: "plus.circle.fill")
-                            .foregroundStyle(.orange)
+                        HStack(spacing: 12) {
+                            ZStack {
+                                Circle().fill(Color.orange.opacity(0.18))
+                                Image(systemName: "plus")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundStyle(.orange)
+                            }
+                            .frame(width: 34, height: 34)
+                            Text("Add Custom Food or Recipe")
+                                .foregroundStyle(.white)
+                        }
                     }
                 }
                 .listRowBackground(Theme.card)
@@ -20,7 +29,15 @@ struct LogView: View {
                 if !store.favorites.isEmpty {
                     Section {
                         ForEach(store.favorites) { favorite in
-                            HStack {
+                            HStack(spacing: 12) {
+                                ZStack {
+                                    Circle().fill(Color.yellow.opacity(0.18))
+                                    Image(systemName: "star.fill")
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(.yellow)
+                                }
+                                .frame(width: 30, height: 30)
+
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(favorite.name).font(.subheadline.weight(.medium)).foregroundStyle(.white)
                                     Text(favorite.servingSize).font(.caption).foregroundStyle(Theme.textSecondary)
@@ -47,7 +64,15 @@ struct LogView: View {
                 Section {
                     ForEach(store.today.entries) { entry in
                         NavigationLink(value: entry) {
-                            HStack {
+                            HStack(spacing: 12) {
+                                ZStack {
+                                    Circle().fill(HealthRingColors.protein.opacity(0.18))
+                                    Image(systemName: entry.meal.icon)
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(HealthRingColors.protein)
+                                }
+                                .frame(width: 30, height: 30)
+
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(entry.name).font(.subheadline.weight(.medium)).foregroundStyle(.white)
                                     Text(entry.servingSize).font(.caption).foregroundStyle(Theme.textSecondary)
@@ -79,4 +104,3 @@ struct LogView: View {
 #Preview {
     LogView().environmentObject(NutritionStore())
 }
-

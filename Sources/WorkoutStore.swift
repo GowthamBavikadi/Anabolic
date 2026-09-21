@@ -67,6 +67,9 @@ final class WorkoutStore: ObservableObject {
     }
 
     func addCustomExercise(name: String, bodyPart: String) -> ExerciseDefinition {
+        if let existing = exerciseCatalog.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+            return existing
+        }
         let exercise = ExerciseDefinition(name: name, bodyPart: bodyPart)
         exerciseCatalog.append(exercise)
         persist()
