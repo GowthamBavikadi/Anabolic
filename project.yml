@@ -5,7 +5,7 @@ targets:
   Gym:
     type: application
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "26.0"
     sources: [Sources, Shared]
     info:
       path: Sources/Info.plist
@@ -29,7 +29,7 @@ targets:
   GymWidgetExtension:
     type: app-extension
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "26.0"
     sources: [Widget, Shared]
     info:
       path: Widget/Info.plist

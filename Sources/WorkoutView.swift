@@ -1,12 +1,63 @@
 import SwiftUI
 
-struct GlassCard<Content: View>: View {
+// MARK: - Shared Design Components (available to the whole module)
+
+/// Apple Health–style icon badge: RoundedRectangle with a soft gradient fill and an SF Symbol centred.
+struct HealthBadge: View {
+    let icon: String
+    let colors: [Color]
+    var size: CGFloat = 40
+    var iconSize: CGFloat = 17
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: colors.map { $0.opacity(0.18) },
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+                        .strokeBorder(colors.first?.opacity(0.22) ?? Color.white.opacity(0.08), lineWidth: 1)
+                )
+
+            Image(systemName: icon)
+                .font(.system(size: iconSize, weight: .semibold))
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: colors,
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// Applies the standard dark card background + 8 % white border used everywhere.
+extension View {
+    func healthCard(radius: CGFloat = 20) -> some View {
+        self
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+            )
+    }
+}
+
+/// Standard card for content with a white border.
+struct ContentCard<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
         content
             .padding(14)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
@@ -14,18 +65,25 @@ struct GlassCard<Content: View>: View {
     }
 }
 
-// Distinct vibrant color per body part, used for icon badges throughout Workout —
-// mirrors how Apple Health color-codes different metric categories.
+// MARK: - Body-Part Color System
+
 enum BodyPartColor {
-    static func color(for bodyPart: String) -> Color {
+    static func colors(for bodyPart: String) -> [Color] {
         switch bodyPart {
-        case "Push": return .blue
-        case "Pull": return .purple
-        case "Legs": return HealthRingColors.protein
-        default: return .orange
+        case "Push":  return [.blue, .indigo]
+        case "Pull":  return [.purple, Color(red: 0.55, green: 0.2, blue: 0.9)]
+        case "Legs":  return [.green, .teal]
+        default:      return [.orange, .yellow]
         }
     }
+
+    // Legacy single-color helper kept for backward compat
+    static func color(for bodyPart: String) -> Color {
+        colors(for: bodyPart).first ?? .orange
+    }
 }
+
+// MARK: - WorkoutView
 
 struct WorkoutView: View {
     @EnvironmentObject var workoutStore: WorkoutStore
@@ -35,7 +93,9 @@ struct WorkoutView: View {
 
     private var filteredExercises: [ExerciseDefinition] {
         guard !query.isEmpty else { return [] }
-        return workoutStore.exerciseCatalog.filter { $0.name.localizedCaseInsensitiveContains(query) }
+        return workoutStore.exerciseCatalog.filter {
+            $0.name.localizedCaseInsensitiveContains(query)
+        }
     }
 
     var body: some View {
@@ -43,7 +103,6 @@ struct WorkoutView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     HeaderRow()
-
                     SearchField(query: $query)
 
                     if query.isEmpty {
@@ -57,6 +116,7 @@ struct WorkoutView: View {
                     }
                 }
                 .padding(.bottom, 20)
+                .safeAreaPadding(.bottom, 100)
             }
             .background(Theme.background)
             .navigationBarHidden(true)
@@ -64,6 +124,7 @@ struct WorkoutView: View {
                 AddExerciseView(initialName: query) { created in
                     navigateTo = created
                 }
+                .environmentObject(workoutStore)
             }
             .navigationDestination(item: $navigateTo) { exercise in
                 ExerciseLogView(exercise: exercise)
@@ -72,6 +133,8 @@ struct WorkoutView: View {
     }
 }
 
+// MARK: - Header
+
 private struct HeaderRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -79,17 +142,24 @@ private struct HeaderRow: View {
                 NavigationLink {
                     WorkoutSettingsView()
                 } label: {
-                    IconBadge(systemName: "gearshape.fill", color: .orange)
+                    Image(systemName: "gearshape.fill")
+                        .font(.title2)
+                        .foregroundStyle(.blue)
+                        .padding(8)
                 }
                 Spacer()
                 NavigationLink {
                     PersonalRecordsView()
                 } label: {
-                    IconBadge(systemName: "trophy.fill", color: .orange)
+                    Image(systemName: "trophy.fill")
+                        .font(.title2)
+                        .foregroundStyle(.blue)
+                        .padding(8)
                 }
             }
-            Text("Workout")
+            Text("Workout Categories")
                 .font(.system(size: 34, weight: .bold, design: .rounded))
+                .tracking(-0.5)
                 .foregroundStyle(.white)
         }
         .padding(.horizontal)
@@ -97,42 +167,17 @@ private struct HeaderRow: View {
     }
 }
 
-private struct IconBadge: View {
-    let systemName: String
-    let color: Color
-
-    var body: some View {
-        Image(systemName: systemName)
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(color)
-            .frame(width: 40, height: 40)
-            .background(color.opacity(0.16), in: Circle())
-    }
-}
+// MARK: - Search Field
 
 private struct SearchField: View {
     @Binding var query: String
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(Theme.textSecondary)
-            TextField("Search exercises", text: $query)
-                .foregroundStyle(.white)
-            if !query.isEmpty {
-                Button {
-                    query = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(Theme.textTertiary)
-                }
-            }
-        }
-        .padding(12)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .padding(.horizontal)
+        CapsuleSearchBar(text: $query, placeholder: "Search exercises")
     }
 }
+
+// MARK: - Search Results
 
 private struct SearchResultsSection: View {
     let exercises: [ExerciseDefinition]
@@ -158,7 +203,7 @@ private struct SearchResultsSection: View {
             }
 
             Button(action: onAddNew) {
-                GlassCard {
+                ContentCard {
                     HStack {
                         Image(systemName: "plus.circle.fill").foregroundStyle(.orange)
                         Text(query.isEmpty ? "Add new exercise" : "Add \"\(query)\" as new exercise")
@@ -174,43 +219,53 @@ private struct SearchResultsSection: View {
     }
 }
 
+// MARK: - Exercise Row (search results / list)
+
 private struct ExerciseRow: View {
     let exercise: ExerciseDefinition
-    private var color: Color { BodyPartColor.color(for: exercise.bodyPart) }
 
     var body: some View {
-        GlassCard {
+        ContentCard {
             HStack(spacing: 12) {
-                ZStack {
-                    Circle().fill(color.opacity(0.18))
-                    Image(systemName: WorkoutStore.icon(forExercise: exercise.name))
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(color)
-                }
-                .frame(width: 34, height: 34)
-
+                HealthBadge(
+                    icon: WorkoutStore.icon(forExercise: exercise.name),
+                    colors: BodyPartColor.colors(for: exercise.bodyPart),
+                    size: 36,
+                    iconSize: 15
+                )
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(exercise.name).font(.subheadline.weight(.medium)).foregroundStyle(.white)
-                    Text(exercise.bodyPart).font(.caption).foregroundStyle(Theme.textSecondary)
+                    Text(exercise.name)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.white)
+                    Text(exercise.bodyPart)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.textTertiary)
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textTertiary)
             }
         }
     }
 }
 
+// MARK: - Logged Exercises Grid
+
 private struct LoggedExercisesGrid: View {
     @ObservedObject var workoutStore: WorkoutStore
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible())]
+    private let columns = [
+        GridItem(.flexible(), spacing: 14),
+        GridItem(.flexible())
+    ]
 
     var body: some View {
         if workoutStore.loggedExercises.isEmpty {
-            VStack(spacing: 8) {
+            VStack(spacing: 10) {
                 Image(systemName: "dumbbell.fill")
                     .font(.title)
                     .foregroundStyle(Theme.textTertiary)
-                Text("Search an exercise above to log your first set")
+                Text("Search an exercise above\nto log your first set")
                     .font(.subheadline)
                     .foregroundStyle(Theme.textTertiary)
                     .multilineTextAlignment(.center)
@@ -233,41 +288,33 @@ private struct LoggedExercisesGrid: View {
     }
 }
 
-// GeometryReader gives the tile the EXACT width of its grid column, then forces
-// a matching height — guarantees a true square that fills its 1/3 slot, rather
-// than relying on aspectRatio(.fit), which shrinks to the content's small
-// natural height instead of the column's actual width.
+// MARK: - Exercise Category Tile
+
 private struct ExerciseSquareTile: View {
     let exercise: ExerciseDefinition
-    private var color: Color { BodyPartColor.color(for: exercise.bodyPart) }
 
     var body: some View {
-        GeometryReader { geo in
-            VStack(spacing: 12) {
-                ZStack {
-                    Circle().fill(color.opacity(0.18))
-                    Image(systemName: WorkoutStore.icon(forExercise: exercise.name))
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(color)
-                }
-                .frame(width: 48, height: 48)
-
-                Text(exercise.name)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.75)
-            }
-            .frame(width: geo.size.width, height: geo.size.width)
-            .padding(12)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-            )
+        VStack(alignment: .leading) {
+            Image(systemName: WorkoutStore.icon(forExercise: exercise.name))
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(.black)
+            
+            Spacer(minLength: 24)
+            
+            Text(exercise.name)
+                .font(.system(size: 16, weight: .semibold, design: .default))
+                .foregroundStyle(.black)
+                .multilineTextAlignment(.leading)
+                .lineLimit(2)
         }
-        .aspectRatio(1, contentMode: .fit)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Using the first color of the body part colors for a solid vibrant background
+        .background(
+            BodyPartColor.color(for: exercise.bodyPart),
+            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+        )
     }
 }
 

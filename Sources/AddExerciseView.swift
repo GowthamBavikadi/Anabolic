@@ -4,21 +4,16 @@ struct AddExerciseView: View {
     @EnvironmentObject var workoutStore: WorkoutStore
     @Environment(\.dismiss) private var dismiss
     var initialName: String = ""
+    var initialBodyPart: String = "Custom"
     var onCreated: (ExerciseDefinition) -> Void
 
     @State private var name: String = ""
-    @State private var bodyPart: String = "Push"
-
-    private let bodyParts = ["Push", "Pull", "Legs", "Custom"]
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Exercise") {
                     TextField("Name", text: $name)
-                    Picker("Category", selection: $bodyPart) {
-                        ForEach(bodyParts, id: \.self) { Text($0) }
-                    }
                 }
                 .listRowBackground(Theme.card)
             }
@@ -33,7 +28,7 @@ struct AddExerciseView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") {
                         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-                        let exercise = workoutStore.addCustomExercise(name: trimmedName, bodyPart: bodyPart)
+                        let exercise = workoutStore.addCustomExercise(name: trimmedName, bodyPart: initialBodyPart)
                         onCreated(exercise)
                         dismiss()
                     }

@@ -4,11 +4,15 @@ struct AddCustomFoodView: View {
     @EnvironmentObject var store: NutritionStore
     @Environment(\.dismiss) private var dismiss
 
+    // Step 1: Basics
     @State private var name = ""
     @State private var brand = ""
-    @State private var servingSize = ""
+    @State private var amount = "100"
+    @State private var unit = "g"
+    private let units = ["g", "ml", "tbsp", "cup", "piece", "serving"]
     @State private var meal: MealType = .breakfast
 
+    // Step 2: Macros
     @State private var calories = ""
     @State private var protein = ""
     @State private var carbs = ""
@@ -21,40 +25,150 @@ struct AddCustomFoodView: View {
 
     private var isValid: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        !servingSize.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        Double(amount.trimmingCharacters(in: .whitespacesAndNewlines)) != nil &&
         Double(calories.trimmingCharacters(in: .whitespacesAndNewlines)) != nil
     }
 
     var body: some View {
-        Form {
-            Section("Basics") {
-                TextField("Name", text: $name)
-                TextField("Brand (optional)", text: $brand)
-                TextField("Serving Size (e.g. 1 cup, 100 g)", text: $servingSize)
-                Picker("Meal", selection: $meal) {
-                    ForEach(MealType.allCases) { Text($0.rawValue).tag($0) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+
+                // MARK: - Food Identity
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Food Details")
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(.white)
+
+                    // Food Name
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Food Name")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                        TextField("e.g. Chicken Breast", text: $name)
+                            .font(.body)
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                            )
+                    }
+
+                    // Brand
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Brand")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                        TextField("e.g. DiSano (optional)", text: $brand)
+                            .font(.body)
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                            )
+                    }
+
+                    // Quantity
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Serving Size")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                        HStack(spacing: 10) {
+                            TextField("100", text: $amount)
+                                .keyboardType(.decimalPad)
+                                .font(.body)
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 12)
+                                .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                                )
+
+                            // Unit picker
+                            Menu {
+                                ForEach(units, id: \.self) { u in
+                                    Button(u) { unit = u }
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Text(unit)
+                                        .font(.body.weight(.medium))
+                                        .foregroundStyle(.white)
+                                    Image(systemName: "chevron.down")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundStyle(Theme.textTertiary)
+                                }
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 12)
+                                .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                                )
+                            }
+                        }
+                    }
+
+                    // Meal
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Meal")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                        Picker("Meal", selection: $meal) {
+                            ForEach(MealType.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                    }
                 }
-            }
-            .listRowBackground(Theme.card)
+                .padding(.horizontal)
 
-            Section("Per Serving") {
-                numberField("Calories", $calories, unit: "kcal")
-                numberField("Protein", $protein, unit: "g")
-                numberField("Carbs", $carbs, unit: "g")
-                numberField("Fat", $fat, unit: "g")
-            }
-            .listRowBackground(Theme.card)
+                // Divider
+                Rectangle()
+                    .fill(Color.white.opacity(0.06))
+                    .frame(height: 0.5)
+                    .padding(.horizontal)
 
-            Section("Nutrition Label Detail") {
-                numberField("Saturated Fat", $saturatedFat, unit: "g")
-                numberField("Fiber", $fiber, unit: "g")
-                numberField("Sugar", $sugar, unit: "g")
-                numberField("Sodium", $sodium, unit: "mg")
-                numberField("Cholesterol", $cholesterol, unit: "mg")
+                // MARK: - Macros
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Nutrition per serving")
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(.white)
+
+                    // Main macros in a grid
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                        MacroField(label: "Calories", value: $calories, unit: "kcal", color: .purple)
+                        MacroField(label: "Protein", value: $protein, unit: "g", color: Color(red: 0.57, green: 0.91, blue: 0.16))
+                        MacroField(label: "Carbs", value: $carbs, unit: "g", color: .teal)
+                        MacroField(label: "Fat", value: $fat, unit: "g", color: .orange)
+                    }
+
+                    // Secondary nutrition
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Additional (optional)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.textTertiary)
+
+                        VStack(spacing: 8) {
+                            InlineField(label: "Saturated Fat", value: $saturatedFat, unit: "g")
+                            InlineField(label: "Fiber", value: $fiber, unit: "g")
+                            InlineField(label: "Sugar", value: $sugar, unit: "g")
+                            InlineField(label: "Sodium", value: $sodium, unit: "mg")
+                            InlineField(label: "Cholesterol", value: $cholesterol, unit: "mg")
+                        }
+                    }
+                }
+                .padding(.horizontal)
             }
-            .listRowBackground(Theme.card)
+            .padding(.top, 16)
+            .padding(.bottom, 40)
         }
-        .scrollContentBackground(.hidden)
         .background(Theme.background)
         .navigationTitle("Custom Food")
         .navigationBarTitleDisplayMode(.inline)
@@ -62,34 +176,28 @@ struct AddCustomFoodView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { save() }
                     .disabled(!isValid)
+                    .foregroundStyle(isValid ? .white : Theme.textTertiary)
+                    .bold()
             }
-        }
-    }
-
-    private func numberField(_ label: String, _ value: Binding<String>, unit: String) -> some View {
-        HStack {
-            Text(label).foregroundStyle(.white)
-            Spacer()
-            TextField("0", text: value)
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .foregroundStyle(.white)
-                .frame(width: 80)
-            Text(unit).foregroundStyle(Theme.textSecondary).font(.caption)
         }
     }
 
     private func save() {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedBrand = brand.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedServing = servingSize.trimmingCharacters(in: .whitespacesAndNewlines)
+        let parsedAmount = Double(amount.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
+        let generatedServingSize = "\(parsedAmount == floor(parsedAmount) ? String(Int(parsedAmount)) : String(parsedAmount)) \(unit)"
+
         let entry = FoodEntry(
             name: trimmedName, brand: trimmedBrand.isEmpty ? nil : trimmedBrand,
             calories: Double(calories.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
             protein: Double(protein.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
             carbs: Double(carbs.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
             fat: Double(fat.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
-            servingSize: trimmedServing, meal: meal,
+            servingSize: generatedServingSize,
+            servingAmount: parsedAmount,
+            servingUnit: unit,
+            meal: meal,
             saturatedFat: Double(saturatedFat.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
             fiber: Double(fiber.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
             sugar: Double(sugar.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
@@ -97,10 +205,85 @@ struct AddCustomFoodView: View {
             cholesterol: Double(cholesterol.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
             isCustom: true
         )
+
+        // Auto-save to favorites
+        if !store.isFavorite(entry.name) {
+            store.toggleFavorite(entry)
+        }
+
         Task {
             await store.addEntry(entry)
             dismiss()
         }
+    }
+}
+
+// MARK: - Macro Field (card with color accent)
+
+private struct MacroField: View {
+    let label: String
+    @Binding var value: String
+    let unit: String
+    let color: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 5) {
+                Circle().fill(color).frame(width: 6, height: 6)
+                Text(label)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            HStack {
+                TextField("0", text: $value)
+                    .keyboardType(.decimalPad)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.white)
+                Text(unit)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(color.opacity(0.3), lineWidth: 1)
+            )
+        }
+    }
+}
+
+// MARK: - Inline Field (for secondary nutrition)
+
+private struct InlineField: View {
+    let label: String
+    @Binding var value: String
+    let unit: String
+
+    var body: some View {
+        HStack {
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(.white)
+            Spacer()
+            TextField("0", text: $value)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .foregroundStyle(.white)
+                .frame(width: 70)
+            Text(unit)
+                .font(.caption)
+                .foregroundStyle(Theme.textTertiary)
+                .frame(width: 24, alignment: .leading)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.06), lineWidth: 0.5)
+        )
     }
 }
 
@@ -110,4 +293,3 @@ struct AddCustomFoodView: View {
     }
     .preferredColorScheme(.dark)
 }
-

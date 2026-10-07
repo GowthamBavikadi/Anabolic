@@ -1,200 +1,176 @@
 import SwiftUI
 import Combine
 import WidgetKit
+import SwiftData
+
+enum Tab {
+    case home, log, workout, reports
+}
 
 struct ContentView: View {
-    @StateObject private var store = NutritionStore()
-    @StateObject private var workoutStore = WorkoutStore()
+    @StateObject private var store: NutritionStore
+    @StateObject private var workoutStore: WorkoutStore
+    @State private var selection: Tab = .home
+
+    init(context: ModelContext) {
+        _store = StateObject(wrappedValue: NutritionStore(context: context))
+        _workoutStore = StateObject(wrappedValue: WorkoutStore(context: context))
+    }
+
+    @State private var workoutResetID = UUID()
 
     var body: some View {
-        TabView {
-            HomeView()
-                .environmentObject(store)
-                .tabItem { Label("Home", systemImage: "house.fill") }
+        ZStack(alignment: .bottom) {
+            TabView(selection: $selection) {
+                HomeView(onNavigateToLog: { selection = .log })
+                    .environmentObject(store)
+                    .environmentObject(workoutStore)
+                    .tag(Tab.home)
+                    .toolbar(.hidden, for: .tabBar)
 
-            LogView()
-                .environmentObject(store)
-                .tabItem { Label("Log", systemImage: "plus.circle.fill") }
+                LogView()
+                    .environmentObject(store)
+                    .tag(Tab.log)
+                    .toolbar(.hidden, for: .tabBar)
 
-            WorkoutView()
-                .environmentObject(workoutStore)
-                .tabItem { Label("Workout", systemImage: "dumbbell.fill") }
+                BodyMapView()
+                    .id(workoutResetID)
+                    .environmentObject(workoutStore)
+                    .tag(Tab.workout)
+                    .toolbar(.hidden, for: .tabBar)
+
+                ReportsView()
+                    .environmentObject(store)
+                    .environmentObject(workoutStore)
+                    .tag(Tab.reports)
+                    .toolbar(.hidden, for: .tabBar)
+            }
+
+            // Apple Health–style floating capsule tab bar
+            FloatingTabBar(selection: $selection, onReselect: { tab in
+                if tab == .workout {
+                    workoutResetID = UUID()
+                }
+                // Add others if needed
+            })
         }
         .preferredColorScheme(.dark)
         .tint(.orange)
     }
 }
 
-final class NutritionStore: ObservableObject {
-    @Published var today = DailyNutrition(entries: [])
-    @Published var yesterday = DailyNutrition(entries: [])
-    @Published var goal: NutritionGoal {
-        didSet { persist() }
-    }
-    @Published var favorites: [FavoriteFood] {
-        didSet { persist() }
-    }
-    @Published var history: [Date: DayStats] = [:]
+// MARK: - Floating Tab Bar
 
-    private var entriesByDate: [String: [FoodEntry]] {
-        didSet { persist() }
-    }
-    private var waterByDate: [String: Double] {
-        didSet { persist() }
-    }
+private struct FloatingTabBar: View {
+    @Binding var selection: Tab
+    var onReselect: ((Tab) -> Void)
+    @Namespace private var animation
 
-    private struct PersistedData: Codable {
-        var entriesByDate: [String: [FoodEntry]]
-        var waterByDate: [String: Double]
-        var goal: NutritionGoal
-        var favorites: [FavoriteFood]
+    private let tabs: [(Tab, String, String, String)] = [
+        (.home,    "Home",    "house",       "house.fill"),
+        (.log,     "Log",     "plus.circle", "plus.circle.fill"),
+        (.workout, "Workout", "dumbbell",    "dumbbell.fill"),
+        (.reports, "Reports", "chart.bar",   "chart.bar.fill")
+    ]
+
+    /// Drag offset during a swipe gesture
+    @State private var dragOffset: CGFloat = 0
+    @State private var isDragging = false
+
+    private func tabIndex(_ tab: Tab) -> Int {
+        tabs.firstIndex(where: { $0.0 == tab }) ?? 0
     }
 
-    private var fileURL: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("nutrition_data.json")
-    }
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GeometryReader { geo in
+                let tabWidth = (geo.size.width - 12) / CGFloat(tabs.count) // minus padding
+                let currentIndex = CGFloat(tabIndex(selection))
+                let targetX = currentIndex * tabWidth
+                let clampedOffset = max(0, min(targetX + dragOffset, tabWidth * CGFloat(tabs.count - 1)))
 
-    private let dateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
+                ZStack(alignment: .leading) {
+                    // Sliding glass bubble
+                    Capsule()
+                        .fill(Color.white.opacity(0.14))
+                        .frame(width: tabWidth, height: 56)
+                        .offset(x: clampedOffset)
+                        .animation(isDragging ? nil : .spring(response: 0.35, dampingFraction: 0.82), value: clampedOffset)
 
-    private func dateString(_ date: Date) -> String { dateFormatter.string(from: date) }
+                    // Tab buttons
+                    HStack(spacing: 0) {
+                        ForEach(Array(tabs.enumerated()), id: \.element.0) { index, item in
+                            let (tab, title, icon, activeIcon) = item
+                            let isActive = selection == tab
 
-    init() {
-        if let data = try? Data(contentsOf: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("nutrition_data.json")),
-           let loaded = try? JSONDecoder().decode(PersistedData.self, from: data) {
-            entriesByDate = loaded.entriesByDate
-            waterByDate = loaded.waterByDate
-            goal = loaded.goal
-            favorites = loaded.favorites
+                            Button {
+                                if isActive {
+                                    onReselect(tab)
+                                } else {
+                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                                        selection = tab
+                                    }
+                                }
+                            } label: {
+                                VStack(spacing: 4) {
+                                    Image(systemName: isActive ? activeIcon : icon)
+                                        .font(.system(size: 20, weight: isActive ? .semibold : .regular))
+                                        .foregroundStyle(isActive ? .white : Theme.textTertiary)
+
+                                    Text(title)
+                                        .font(.system(size: 10, weight: isActive ? .bold : .medium, design: .rounded))
+                                        .foregroundStyle(isActive ? .white : Theme.textTertiary)
+                                }
+                                .frame(width: tabWidth, height: 56)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .gesture(
+                    DragGesture(minimumDistance: 8)
+                        .onChanged { value in
+                            isDragging = true
+                            dragOffset = value.translation.width
+                        }
+                        .onEnded { value in
+                            isDragging = false
+                            let currentIdx = tabIndex(selection)
+                            let rawNewIdx = CGFloat(currentIdx) + (dragOffset / tabWidth)
+                            let snappedIdx = max(0, min(tabs.count - 1, Int(rawNewIdx.rounded())))
+                            dragOffset = 0
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                                selection = tabs[snappedIdx].0
+                            }
+                        }
+                )
+            }
+            .frame(height: 56)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 6)
+            .glassEffect()
+            .clipShape(Capsule())
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+            .ignoresSafeArea(.keyboard, edges: .bottom)
         } else {
-            entriesByDate = [:]
-            waterByDate = [:]
-            goal = NutritionGoal()
-            favorites = []
+            // Fallback on earlier versions
         }
-        refreshToday()
-    }
-
-    // Single small JSON file on the phone — no network, no server, no API.
-    private func persist() {
-        let data = PersistedData(entriesByDate: entriesByDate, waterByDate: waterByDate, goal: goal, favorites: favorites)
-        guard let encoded = try? JSONEncoder().encode(data) else { return }
-        try? encoded.write(to: fileURL, options: .atomic)
-        syncWidget()
-    }
-
-    private func syncWidget() {
-        SharedData.write(caloriesConsumed: today.totalCalories, calorieGoal: goal.calories)
-        WidgetCenter.shared.reloadAllTimelines()
-    }
-
-    // Recomputes today/yesterday from stored data — handles the day rolling over
-    // while the app was backgrounded, and is called whenever Home appears.
-    func refreshToday() {
-        let now = Date()
-        let todayKey = dateString(now)
-        let yesterdayKey = dateString(Calendar.current.date(byAdding: .day, value: -1, to: now) ?? now)
-        today = DailyNutrition(entries: entriesByDate[todayKey] ?? [], water: waterByDate[todayKey] ?? 0)
-        yesterday = DailyNutrition(entries: entriesByDate[yesterdayKey] ?? [], water: waterByDate[yesterdayKey] ?? 0)
-    }
-
-    // Kept as an async function so existing call sites (.task { await store.loadToday() })
-    // don't need changes — it's just a local refresh now, nothing to await over the network.
-    @MainActor
-    func loadToday() async {
-        refreshToday()
-    }
-
-    @MainActor
-    func addEntry(_ entry: FoodEntry) async {
-        let key = dateString(Date())
-        entriesByDate[key, default: []].append(entry)
-        refreshToday()
-    }
-
-    @MainActor
-    func setWater(_ amount: Double) async {
-        let key = dateString(Date())
-        waterByDate[key] = amount
-        refreshToday()
-    }
-
-    @MainActor
-    func quickAdd(_ favorite: FavoriteFood, meal: MealType) async {
-        let entry = FoodEntry(
-            name: favorite.name, brand: favorite.brand, calories: favorite.calories,
-            protein: favorite.protein, carbs: favorite.carbs, fat: favorite.fat,
-            servingSize: favorite.servingSize, meal: meal,
-            saturatedFat: favorite.saturatedFat, fiber: favorite.fiber, sugar: favorite.sugar,
-            sodium: favorite.sodium, cholesterol: favorite.cholesterol, isCustom: true
-        )
-        await addEntry(entry)
-    }
-
-    func isFavorite(_ name: String) -> Bool {
-        favorites.contains { $0.name == name }
-    }
-
-    func toggleFavorite(_ entry: FoodEntry) {
-        if let index = favorites.firstIndex(where: { $0.name == entry.name }) {
-            favorites.remove(at: index)
-        } else {
-            favorites.append(FavoriteFood(
-                name: entry.name, brand: entry.brand, calories: entry.calories,
-                protein: entry.protein, carbs: entry.carbs, fat: entry.fat,
-                servingSize: entry.servingSize, saturatedFat: entry.saturatedFat,
-                fiber: entry.fiber, sugar: entry.sugar, sodium: entry.sodium,
-                cholesterol: entry.cholesterol
-            ))
-        }
-    }
-
-    func copyYesterday(meal: MealType) {
-        let copied = yesterday.entries(for: meal).map { entry in
-            FoodEntry(
-                name: entry.name, brand: entry.brand, calories: entry.calories,
-                protein: entry.protein, carbs: entry.carbs, fat: entry.fat,
-                servingSize: entry.servingSize, meal: entry.meal,
-                saturatedFat: entry.saturatedFat, fiber: entry.fiber, sugar: entry.sugar,
-                sodium: entry.sodium, cholesterol: entry.cholesterol, isCustom: entry.isCustom
-            )
-        }
-        let key = dateString(Date())
-        entriesByDate[key, default: []].append(contentsOf: copied)
-        refreshToday()
-    }
-
-    func deleteEntry(_ entry: FoodEntry) {
-        let key = dateString(Date())
-        entriesByDate[key]?.removeAll { $0.id == entry.id }
-        refreshToday()
-    }
-
-    func stats(for date: Date) -> DayStats {
-        history[Calendar.current.startOfDay(for: date)]
-            ?? DayStats(calorieProgress: 0, proteinProgress: 0, waterProgress: 0)
-    }
-
-    func monthStats(month: Int, year: Int) -> DayStats {
-        let calendar = Calendar.current
-        let matches = history.filter {
-            let comps = calendar.dateComponents([.month, .year], from: $0.key)
-            return comps.month == month && comps.year == year
-        }
-        guard !matches.isEmpty else { return DayStats(calorieProgress: 0, proteinProgress: 0, waterProgress: 0) }
-        let count = Double(matches.count)
-        return DayStats(
-            calorieProgress: matches.reduce(0) { $0 + $1.value.calorieProgress } / count,
-            proteinProgress: matches.reduce(0) { $0 + $1.value.proteinProgress } / count,
-            waterProgress: matches.reduce(0) { $0 + $1.value.waterProgress } / count
-        )
     }
 }
 
+// MARK: - Preview
+
 #Preview {
-    ContentView()
+    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let container = try! ModelContainer(
+        for: SDFoodEntry.self, SDWaterEntry.self, SDFavoriteFood.self,
+            SDNutritionGoal.self, SDExerciseDefinition.self,
+            SDWorkoutLogEntry.self, SDPersonalRecord.self,
+        configurations: config
+    )
+    return ContentView(context: container.mainContext)
+        .modelContainer(container)
 }
