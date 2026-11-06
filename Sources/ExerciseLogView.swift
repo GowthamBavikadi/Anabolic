@@ -4,13 +4,13 @@ struct DraftSetEntry: Identifiable {
     let id: UUID
     var weight: Double?
     var reps: Int?
-    
+
     init(id: UUID = UUID(), weight: Double? = nil, reps: Int? = nil) {
         self.id = id
         self.weight = weight
         self.reps = reps
     }
-    
+
     var asSetEntry: SetEntry {
         SetEntry(id: id, weight: weight ?? 0, reps: reps ?? 0)
     }
@@ -28,93 +28,289 @@ struct ExerciseLogView: View {
 
     @State private var numberOfSets: Int = 3
     @State private var sets: [DraftSetEntry] = [DraftSetEntry(), DraftSetEntry(), DraftSetEntry()]
-    @State private var rpe: Double = 7
+    @State private var rpe: Double = 7.0
     @State private var notes: String = ""
-    
+    @State private var selectedGym: String = ""
+    @State private var isAddingGymInline: Bool = false
+    @State private var newGymName: String = ""
+    @State private var didPreFill: Bool = false
+
     @FocusState private var focusedField: ExerciseField?
 
+    private var muscle: MuscleGroup { exercise.primaryMuscle }
+    private var previousSession: WorkoutLogEntry? { workoutStore.previousSession(for: exercise.name) }
     private var previousTop: SetEntry? { workoutStore.previousTopSet(for: exercise.name) }
     private var currentTop: DraftSetEntry? { sets.max(by: { ($0.weight ?? 0) < ($1.weight ?? 0) }) }
     private var delta: Double? {
-        guard let prev = previousTop, let cur = currentTop, let curWeight = cur.weight else { return nil }
+        guard let prev = previousTop, let cur = currentTop, let curWeight = cur.weight, curWeight > 0 else { return nil }
         return curWeight - prev.weight
     }
     private var allSessions: [WorkoutLogEntry] { workoutStore.allSessions(for: exercise.name) }
-
-    // Accent color from body part
-    private var accentColor: Color {
-        switch exercise.bodyPart {
-        case "Chest": return Color(red: 1.0, green: 0.45, blue: 0.35)
-        case "Shoulders": return Color(red: 0.85, green: 0.35, blue: 0.85)
-        case "Biceps": return Color(red: 0.55, green: 0.4, blue: 0.9)
-        case "Abs": return Color(red: 0.3, green: 0.75, blue: 0.95)
-        case "Legs": return Color(red: 0.95, green: 0.3, blue: 0.45)
-        case "Back": return Color(red: 0.2, green: 0.7, blue: 0.45)
-        case "Triceps": return Color(red: 0.95, green: 0.65, blue: 0.2)
-        case "Forearms": return Color(red: 0.3, green: 0.85, blue: 0.75)
-        default: return .orange
-        }
-    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
 
-                // MARK: - Previous Top Set (compact hero card)
+                // MARK: - Previous Best & 1-Tap Progressive Overload Bar
                 if let previousTop {
-                    HStack(spacing: 16) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("PREVIOUS BEST")
-                                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                                .foregroundStyle(accentColor.opacity(0.8))
-                                .tracking(1.5)
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text("\(Int(previousTop.weight))")
-                                    .font(.system(size: 36, weight: .bold, design: .rounded))
-                                    .foregroundStyle(.white)
-                                Text("kg")
-                                    .font(.system(size: 16, weight: .medium))
-                                    .foregroundStyle(Theme.textSecondary)
-                                Text("×")
-                                    .font(.system(size: 18))
-                                    .foregroundStyle(Theme.textTertiary)
-                                Text("\(previousTop.reps)")
-                                    .font(.system(size: 36, weight: .bold, design: .rounded))
-                                    .foregroundStyle(.white)
-                                Text("reps")
-                                    .font(.system(size: 16, weight: .medium))
-                                    .foregroundStyle(Theme.textSecondary)
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 16) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: 8) {
+                                    Text("PREVIOUS BEST")
+                                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .tracking(1.5)
+
+                                    if let lastGym = previousSession?.gymName, !lastGym.isEmpty {
+                                        HStack(spacing: 3) {
+                                            Image(systemName: "mappin.and.ellipse")
+                                                .font(.system(size: 9, weight: .bold))
+                                            Text(lastGym)
+                                                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                        }
+                                        .foregroundStyle(.white.opacity(0.85))
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 2)
+                                        .background(Color.white.opacity(0.12), in: Capsule())
+                                    }
+                                }
+
+                                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                    Text(formatWeight(previousTop.weight))
+                                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                                        .foregroundStyle(.white)
+                                    Text("kg")
+                                        .font(.system(size: 15, weight: .medium))
+                                        .foregroundStyle(Theme.textSecondary)
+                                    Text("×")
+                                        .font(.system(size: 17))
+                                        .foregroundStyle(Theme.textTertiary)
+                                    Text("\(previousTop.reps)")
+                                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                                        .foregroundStyle(.white)
+                                    Text("reps")
+                                        .font(.system(size: 15, weight: .medium))
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                            }
+                            Spacer()
+                            if let delta {
+                                VStack(spacing: 2) {
+                                    Image(systemName: delta >= 0 ? "arrow.up.right" : "arrow.down.right")
+                                        .font(.system(size: 13, weight: .bold))
+                                    Text("\(delta >= 0 ? "+" : "")\(formatWeight(delta)) kg")
+                                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                                }
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 8)
+                                .background(
+                                    Color.white.opacity(0.14),
+                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                )
                             }
                         }
-                        Spacer()
-                        if let delta {
-                            VStack(spacing: 2) {
-                                Image(systemName: delta >= 0 ? "arrow.up.right" : "arrow.down.right")
-                                    .font(.system(size: 14, weight: .bold))
-                                Text("\(delta >= 0 ? "+" : "")\(Int(delta)) kg")
-                                    .font(.system(size: 14, weight: .bold, design: .rounded))
+
+                        // 1-Tap Meaningful Action Pills (Copy Last, +2.5kg, +1 Rep, Clear)
+                        HStack(spacing: 8) {
+                            Button {
+                                applyLastSession()
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            } label: {
+                                Label("Copy Last", systemImage: "doc.on.doc.fill")
+                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Theme.pill, in: Capsule())
                             }
-                            .foregroundStyle(delta >= 0 ? Color(red: 0.3, green: 0.85, blue: 0.4) : HealthRingColors.calories)
-                            .padding(12)
-                            .background(
-                                (delta >= 0 ? Color(red: 0.3, green: 0.85, blue: 0.4) : HealthRingColors.calories).opacity(0.12),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            )
+                            .buttonStyle(.plain)
+
+                            Button {
+                                nudgeAllSets(weightDelta: 2.5, repsDelta: 0)
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            } label: {
+                                Text("+2.5 kg")
+                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Color.white.opacity(0.14), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+
+                            Button {
+                                nudgeAllSets(weightDelta: 0, repsDelta: 1)
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            } label: {
+                                Text("+1 Rep")
+                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .foregroundStyle(muscle.primaryColor)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(muscle.primaryColor.opacity(0.18), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+
+                            Spacer()
+
+                            Button {
+                                clearAllSets()
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            } label: {
+                                Text("Clear")
+                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(Theme.textTertiary)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 6)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                     .padding(16)
                     .background(
                         RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .fill(Theme.card)
+                            .fill(Theme.card.opacity(0.90))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                    .strokeBorder(accentColor.opacity(0.15), lineWidth: 1)
+                                    .strokeBorder(Theme.border, lineWidth: 1)
                             )
                     )
                     .padding(.horizontal)
                 }
 
-                // MARK: - Sets Stepper (horizontal)
+                // MARK: - Gym Location (Recent Gyms Quick-Select + Inline Add Gym Option)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("GYM")
+                            .font(.system(size: 11, weight: .bold, design: .monospaced))
+                            .foregroundStyle(Theme.textSecondary)
+                            .tracking(1.5)
+                        Spacer()
+                        if !selectedGym.isEmpty {
+                            Text(selectedGym)
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.white.opacity(0.85))
+                        }
+                    }
+                    .padding(.horizontal)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(workoutStore.recentGyms, id: \.self) { gym in
+                                let isSelected = selectedGym.caseInsensitiveCompare(gym) == .orderedSame
+                                Button {
+                                    withAnimation(.spring(response: 0.26, dampingFraction: 0.85)) {
+                                        if isSelected {
+                                            selectedGym = ""
+                                        } else {
+                                            selectedGym = gym
+                                            workoutStore.activeGymName = gym
+                                        }
+                                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    }
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        Image(systemName: "mappin.and.ellipse")
+                                            .font(.system(size: 10, weight: .bold))
+                                        Text(gym)
+                                            .font(.system(size: 12, weight: isSelected ? .bold : .medium, design: .rounded))
+                                    }
+                                    .foregroundStyle(isSelected ? .black : .white)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .background(
+                                        isSelected ? Color.white : Theme.card.opacity(0.90),
+                                        in: Capsule()
+                                    )
+                                    .overlay(
+                                        Capsule().strokeBorder(
+                                            isSelected ? Color.white : Theme.borderStrong,
+                                            lineWidth: 1
+                                        )
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                                .contentShape(.contextMenuPreview, Capsule())
+                                .contextMenu {
+                                    Button(role: .destructive) {
+                                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                        withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
+                                            workoutStore.removeGym(gym)
+                                            if selectedGym.caseInsensitiveCompare(gym) == .orderedSame {
+                                                selectedGym = workoutStore.recentGyms.first ?? ""
+                                            }
+                                        }
+                                    } label: {
+                                        Label("Remove Gym", systemImage: "trash")
+                                    }
+                                }
+                            }
+
+                            Button {
+                                withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                    isAddingGymInline.toggle()
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: isAddingGymInline ? "xmark" : "plus")
+                                        .font(.system(size: 11, weight: .bold))
+                                    Text(isAddingGymInline ? "Cancel" : "Add Gym")
+                                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                }
+                                .foregroundStyle(Theme.textSecondary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(Theme.cardAlt, in: Capsule())
+                                .overlay(Capsule().strokeBorder(Theme.border, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.horizontal)
+                    }
+
+                    if isAddingGymInline {
+                        HStack(spacing: 10) {
+                            Image(systemName: "dumbbell.fill")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.white.opacity(0.75))
+                                .frame(width: 30, height: 30)
+                                .background(Color.white.opacity(0.10), in: Circle())
+
+                            TextField("Gym name (e.g. Cult.fit, Gold's Gym)...", text: $newGymName)
+                                .font(.subheadline)
+                                .foregroundStyle(.white)
+                                .submitLabel(.done)
+                                .onSubmit { saveNewGymInline() }
+
+                            Button {
+                                saveNewGymInline()
+                            } label: {
+                                Text("Add")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(.black)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(Color.white, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(newGymName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(Theme.card.opacity(0.92), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.20), lineWidth: 1)
+                        )
+                        .padding(.horizontal)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                }
+
+                // MARK: - Sets Stepper (horizontal 1...6 capsule selector)
                 VStack(alignment: .leading, spacing: 10) {
                     Text("SETS")
                         .font(.system(size: 11, weight: .bold, design: .monospaced))
@@ -128,17 +324,18 @@ struct ExerciseLogView: View {
                                 withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                                     numberOfSets = count
                                     resizeSets(to: count)
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                 }
                             } label: {
                                 Text("\(count)")
-                                    .font(.system(size: 18, weight: count == numberOfSets ? .bold : .medium, design: .rounded))
+                                    .font(.system(size: 17, weight: count == numberOfSets ? .bold : .medium, design: .rounded))
                                     .foregroundStyle(count == numberOfSets ? .white : Theme.textTertiary)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 44)
+                                    .frame(height: 40)
                                     .background {
                                         if count == numberOfSets {
                                             Capsule()
-                                                .fill(accentColor.opacity(0.25))
+                                                .fill(Color.white.opacity(0.18))
                                         }
                                     }
                             }
@@ -146,12 +343,13 @@ struct ExerciseLogView: View {
                         }
                     }
                     .padding(.horizontal, 4)
-                    .background(Theme.card, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.06), lineWidth: 0.5))
+                    .padding(.vertical, 3)
+                    .background(Theme.card.opacity(0.90), in: Capsule())
+                    .overlay(Capsule().strokeBorder(Theme.border, lineWidth: 1))
                     .padding(.horizontal)
                 }
 
-                // MARK: - Set Inputs (table-like)
+                // MARK: - Set Inputs (Clean Table-like Inputs with Smart Set-1 Propagation)
                 VStack(spacing: 0) {
                     // Header
                     HStack {
@@ -174,7 +372,7 @@ struct ExerciseLogView: View {
                             // Set number badge
                             Text("\(index + 1)")
                                 .font(.system(size: 15, weight: .bold, design: .rounded))
-                                .foregroundStyle(accentColor)
+                                .foregroundStyle(.white)
                                 .frame(width: 44, alignment: .leading)
 
                             Spacer()
@@ -188,13 +386,20 @@ struct ExerciseLogView: View {
                                     .foregroundStyle(.white)
                                     .multilineTextAlignment(.center)
                                     .frame(maxWidth: .infinity)
+                                    .onChange(of: set.weight) { _, newWeight in
+                                        if index == 0, let w = newWeight, w > 0 {
+                                            for i in 1..<sets.count where sets[i].weight == nil {
+                                                sets[i].weight = w
+                                            }
+                                        }
+                                    }
                                 Text("kg")
                                     .font(.system(size: 12, weight: .medium))
                                     .foregroundStyle(Theme.textTertiary)
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 10)
-                            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
                             Spacer().frame(width: 8)
 
@@ -207,33 +412,40 @@ struct ExerciseLogView: View {
                                     .foregroundStyle(.white)
                                     .multilineTextAlignment(.center)
                                     .frame(maxWidth: .infinity)
+                                    .onChange(of: set.reps) { _, newReps in
+                                        if index == 0, let r = newReps, r > 0 {
+                                            for i in 1..<sets.count where sets[i].reps == nil {
+                                                sets[i].reps = r
+                                            }
+                                        }
+                                    }
                                 Text("reps")
                                     .font(.system(size: 12, weight: .medium))
                                     .foregroundStyle(Theme.textTertiary)
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 10)
-                            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 6)
 
                         if index < sets.count - 1 {
                             Rectangle()
-                                .fill(Color.white.opacity(0.04))
+                                .fill(Color.white.opacity(0.06))
                                 .frame(height: 0.5)
                                 .padding(.leading, 60)
                         }
                     }
                 }
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(Theme.card.opacity(0.90), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.06), lineWidth: 0.5)
+                        .strokeBorder(Theme.border, lineWidth: 1)
                 )
                 .padding(.horizontal)
 
-                // MARK: - RPE
+                // MARK: - Intensity (RPE) — Apple Clean Single-Tone Slider
                 if workoutStore.rpeEnabled {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
@@ -243,45 +455,38 @@ struct ExerciseLogView: View {
                                 .tracking(1.5)
                             Spacer()
                             Text(String(format: "%.1f", rpe))
-                                .font(.system(size: 22, weight: .bold, design: .rounded))
-                                .foregroundStyle(rpeColor)
+                                .font(.system(size: 20, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
                         }
                         .padding(.horizontal)
 
-                        // Custom RPE bar
                         GeometryReader { geo in
                             let width = geo.size.width
-                            let progress = (rpe - 1) / 9
+                            let progress = max(0, min(1, (rpe - 1) / 9.0))
 
                             ZStack(alignment: .leading) {
                                 // Track
                                 Capsule()
-                                    .fill(Color.white.opacity(0.08))
+                                    .fill(Color.white.opacity(0.12))
                                     .frame(height: 6)
 
-                                // Fill
+                                // Solid white fill (Apple Fitness style)
                                 Capsule()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [Color(red: 0.3, green: 0.85, blue: 0.4), .yellow, .orange, HealthRingColors.calories],
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        )
-                                    )
-                                    .frame(width: width * progress, height: 6)
+                                    .fill(Color.white)
+                                    .frame(width: max(6, width * progress), height: 6)
 
                                 // Thumb
                                 Circle()
                                     .fill(.white)
                                     .frame(width: 22, height: 22)
-                                    .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
-                                    .offset(x: (width - 22) * progress)
+                                    .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                                    .offset(x: max(0, min(width - 22, (width - 22) * progress)))
                                     .gesture(
                                         DragGesture(minimumDistance: 0)
                                             .onChanged { value in
                                                 let newProgress = max(0, min(1, value.location.x / width))
-                                                let rawRpe = 1 + newProgress * 9
-                                                rpe = (rawRpe * 2).rounded() / 2 // snap to 0.5
+                                                let rawRpe = 1 + newProgress * 9.0
+                                                rpe = (rawRpe * 2).rounded() / 2.0
                                             }
                                     )
                             }
@@ -304,20 +509,20 @@ struct ExerciseLogView: View {
                         .font(.body)
                         .foregroundStyle(.white)
                         .padding(14)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(Theme.card.opacity(0.90), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.06), lineWidth: 0.5)
+                                .strokeBorder(Theme.border, lineWidth: 1)
                         )
                         .padding(.horizontal)
                 }
 
-                // MARK: - History
+                // MARK: - History (Recent & Older Sessions)
                 if !allSessions.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         let recent = Array(allSessions.prefix(3))
                         let older = Array(allSessions.dropFirst(3))
-                        
+
                         if !recent.isEmpty {
                             Text("RECENT SESSIONS")
                                 .font(.system(size: 11, weight: .bold, design: .monospaced))
@@ -327,14 +532,17 @@ struct ExerciseLogView: View {
 
                             VStack(spacing: 10) {
                                 ForEach(recent) { session in
-                                    SessionCard(session: session, accentColor: accentColor) {
-                                        workoutStore.deleteEntry(session)
+                                    NavigationLink {
+                                        SessionDetailView(session: session)
+                                    } label: {
+                                        SessionCard(session: session)
                                     }
+                                    .buttonStyle(.plain)
                                 }
                             }
                             .padding(.horizontal)
                         }
-                        
+
                         if !older.isEmpty {
                             Text("OLDER")
                                 .font(.system(size: 11, weight: .bold, design: .monospaced))
@@ -342,10 +550,10 @@ struct ExerciseLogView: View {
                                 .tracking(1.5)
                                 .padding(.horizontal)
                                 .padding(.top, 4)
-                            
+
                             VStack(spacing: 8) {
                                 ForEach(older) { session in
-                                    CompactSessionRow(session: session, accentColor: accentColor)
+                                    CompactSessionRow(session: session)
                                 }
                             }
                             .padding(.horizontal)
@@ -357,9 +565,46 @@ struct ExerciseLogView: View {
             .padding(.bottom, 120)
         }
         .scrollDismissesKeyboard(.immediately)
-        .background(Theme.background)
+        .background(
+            DynamicMuscleAuroraBackground(
+                primaryColor: muscle.primaryColor,
+                secondaryColor: muscle.secondaryColor,
+                intensity: 0.24
+            )
+        )
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 30)
+                .onEnded { value in
+                    let isRightSwipe = value.translation.width > 65
+                    let isHorizontal = abs(value.translation.width) > abs(value.translation.height) * 1.25
+                    if isHorizontal && isRightSwipe {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        dismiss()
+                    }
+                }
+        )
         .navigationTitle(exercise.name)
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            guard !didPreFill else { return }
+            didPreFill = true
+            if let last = previousSession, !last.sets.isEmpty {
+                let capped = Array(last.sets.prefix(6))
+                numberOfSets = capped.count
+                sets = capped.map { DraftSetEntry(weight: $0.weight, reps: $0.reps) }
+                if let lastRpe = last.rpe {
+                    rpe = lastRpe
+                }
+                if let lastGym = last.gymName, !lastGym.isEmpty {
+                    selectedGym = lastGym
+                }
+            }
+            if selectedGym.isEmpty {
+                selectedGym = !workoutStore.activeGymName.isEmpty
+                    ? workoutStore.activeGymName
+                    : (workoutStore.recentGyms.first ?? "")
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button {
@@ -367,10 +612,14 @@ struct ExerciseLogView: View {
                 } label: {
                     Text("Save")
                         .font(.body.weight(.bold))
-                        .foregroundStyle(accentColor)
+                        .foregroundStyle(.white)
                 }
             }
             ToolbarItemGroup(placement: .keyboard) {
+                Button("-2.5") { adjustFocusedField(weightDelta: -2.5, repsDelta: -1) }
+                    .font(.caption.weight(.bold))
+                Button("+2.5") { adjustFocusedField(weightDelta: 2.5, repsDelta: 1) }
+                    .font(.caption.weight(.bold))
                 Spacer()
                 Button(action: focusPrevious) {
                     Image(systemName: "chevron.up")
@@ -380,16 +629,76 @@ struct ExerciseLogView: View {
                     Image(systemName: "chevron.down")
                         .font(.headline)
                 }
+                Button("Done") { focusedField = nil }
+                    .font(.body.weight(.semibold))
             }
         }
     }
 
-    // RPE color interpolation
-    private var rpeColor: Color {
-        if rpe < 4 { return Color(red: 0.3, green: 0.85, blue: 0.4) }
-        if rpe < 7 { return .yellow }
-        if rpe < 9 { return .orange }
-        return HealthRingColors.calories
+    private func saveNewGymInline() {
+        let trimmed = newGymName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        workoutStore.addGym(trimmed)
+        selectedGym = trimmed
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
+            newGymName = ""
+            isAddingGymInline = false
+        }
+    }
+
+    private func formatWeight(_ w: Double) -> String {
+        w == floor(w) ? "\(Int(w))" : String(format: "%.1f", w)
+    }
+
+    private func applyLastSession() {
+        guard let last = previousSession, !last.sets.isEmpty else { return }
+        let capped = Array(last.sets.prefix(6))
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+            numberOfSets = capped.count
+            sets = capped.map { DraftSetEntry(weight: $0.weight, reps: $0.reps) }
+            if let lastRpe = last.rpe { rpe = lastRpe }
+            if let lastGym = last.gymName, !lastGym.isEmpty { selectedGym = lastGym }
+        }
+    }
+
+    private func nudgeAllSets(weightDelta: Double, repsDelta: Int) {
+        withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
+            for i in sets.indices {
+                if weightDelta != 0 {
+                    let base = sets[i].weight ?? previousTop?.weight ?? 20
+                    sets[i].weight = max(0, base + weightDelta)
+                }
+                if repsDelta != 0 {
+                    let base = sets[i].reps ?? previousTop?.reps ?? 8
+                    sets[i].reps = max(1, base + repsDelta)
+                }
+            }
+        }
+    }
+
+    private func clearAllSets() {
+        withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
+            sets = (0..<numberOfSets).map { _ in DraftSetEntry() }
+        }
+    }
+
+    private func adjustFocusedField(weightDelta: Double, repsDelta: Int) {
+        guard let focusedField else { return }
+        switch focusedField {
+        case .weight(let id):
+            if let idx = sets.firstIndex(where: { $0.id == id }) {
+                let cur = sets[idx].weight ?? previousTop?.weight ?? 20
+                sets[idx].weight = max(0, cur + weightDelta)
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
+        case .reps(let id):
+            if let idx = sets.firstIndex(where: { $0.id == id }) {
+                let cur = sets[idx].reps ?? previousTop?.reps ?? 8
+                sets[idx].reps = max(1, cur + repsDelta)
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
+        }
     }
 
     private func focusPrevious() {
@@ -420,27 +729,32 @@ struct ExerciseLogView: View {
 
     private func save() {
         let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedGym = selectedGym.trimmingCharacters(in: .whitespacesAndNewlines)
         let finalSets = sets.map { $0.asSetEntry }.filter { $0.weight > 0 || $0.reps > 0 }
+        guard !finalSets.isEmpty else { return }
         let entry = WorkoutLogEntry(
-            exerciseName: exercise.name, bodyPart: exercise.bodyPart, date: Date(),
+            exerciseName: exercise.name,
+            bodyPart: exercise.bodyPart,
+            date: Date(),
             sets: finalSets,
-            rpe: workoutStore.rpeEnabled ? rpe : nil, notes: trimmedNotes
+            rpe: workoutStore.rpeEnabled ? rpe : nil,
+            notes: trimmedNotes,
+            gymName: trimmedGym.isEmpty ? nil : trimmedGym
         )
+        if !workoutStore.isSessionActive {
+            workoutStore.startSession()
+        }
+        workoutStore.previewDayOffset = 0
         workoutStore.logEntry(entry)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
         dismiss()
     }
 }
 
-// MARK: - Session Card (recent sessions)
+// MARK: - Session Card (Recent Sessions)
 
 private struct SessionCard: View {
-    @EnvironmentObject var workoutStore: WorkoutStore
     let session: WorkoutLogEntry
-    let accentColor: Color
-    var onDelete: () -> Void
-    @State private var showingDeleteConfirm = false
-    @State private var isEditing = false
-    @State private var editedSets: [DraftSetEntry] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -448,115 +762,70 @@ private struct SessionCard: View {
             HStack {
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(accentColor)
+                        .fill(Color.white.opacity(0.8))
                         .frame(width: 6, height: 6)
                     Text(session.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white)
                 }
+
+                if let gym = session.gymName, !gym.isEmpty {
+                    HStack(spacing: 3) {
+                        Image(systemName: "mappin.and.ellipse")
+                            .font(.system(size: 9, weight: .bold))
+                        Text(gym)
+                            .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    }
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Color.white.opacity(0.08), in: Capsule())
+                }
+
                 Spacer()
                 if let rpe = session.rpe {
                     Text("RPE \(String(format: "%.0f", rpe))")
                         .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.white)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(.orange.opacity(0.12), in: Capsule())
-                }
-                Button {
-                    if isEditing {
-                        saveEdits()
-                    } else {
-                        editedSets = session.sets.map { DraftSetEntry(id: $0.id, weight: $0.weight, reps: $0.reps) }
-                        isEditing = true
-                    }
-                } label: {
-                    Image(systemName: isEditing ? "checkmark.circle.fill" : "pencil")
-                        .font(.system(size: 13))
-                        .foregroundStyle(isEditing ? .green : Theme.textTertiary)
-                }
-                .buttonStyle(.plain)
-                
-                if !isEditing {
-                    Button {
-                        showingDeleteConfirm = true
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 13))
-                            .foregroundStyle(Theme.textTertiary)
-                    }
-                    .buttonStyle(.plain)
+                        .background(Color.white.opacity(0.12), in: Capsule())
                 }
             }
 
             // Sets data
-            if isEditing {
-                ForEach($editedSets) { $set in
-                    HStack {
-                        Text("\((editedSets.firstIndex(where: { $0.id == set.id }) ?? 0) + 1)")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(accentColor)
-                            .frame(width: 20, alignment: .leading)
-                        TextField("Weight", value: $set.weight, format: .number)
-                            .keyboardType(.decimalPad)
-                            .font(.subheadline.weight(.medium))
+            HStack(spacing: 12) {
+                ForEach(Array(session.sets.enumerated()), id: \.element.id) { index, set in
+                    HStack(spacing: 3) {
+                        Text("\(Int(set.weight))")
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
-                        Text("kg")
-                            .font(.caption2)
-                            .foregroundStyle(Theme.textTertiary)
-                        TextField("Reps", value: $set.reps, format: .number)
-                            .keyboardType(.numberPad)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.white)
-                        Text("reps")
-                            .font(.caption2)
-                            .foregroundStyle(Theme.textTertiary)
+                        Text("×\(set.reps)")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
                     }
-                }
-            } else {
-                // Compact inline format
-                HStack(spacing: 12) {
-                    ForEach(Array(session.sets.enumerated()), id: \.element.id) { index, set in
-                        HStack(spacing: 3) {
-                            Text("\(Int(set.weight))")
-                                .font(.system(size: 15, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
-                            Text("×\(set.reps)")
-                                .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                        if index < session.sets.count - 1 {
-                            Text("·")
-                                .foregroundStyle(Theme.textTertiary)
-                        }
+                    if index < session.sets.count - 1 {
+                        Text("·")
+                            .foregroundStyle(Theme.textTertiary)
                     }
                 }
             }
         }
         .padding(14)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Theme.card.opacity(0.90), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.06), lineWidth: 0.5)
+                .strokeBorder(Theme.border, lineWidth: 1)
         )
-        .confirmationDialog("Delete this session?", isPresented: $showingDeleteConfirm, titleVisibility: .visible) {
-            Button("Delete", role: .destructive, action: onDelete)
-        }
-    }
-    
-    private func saveEdits() {
-        var updated = session
-        updated.sets = editedSets.map { $0.asSetEntry }.filter { $0.weight > 0 || $0.reps > 0 }
-        workoutStore.updateEntry(updated)
-        isEditing = false
     }
 }
 
+// MARK: - Compact Session Row (Older Sessions)
+
 private struct CompactSessionRow: View {
     let session: WorkoutLogEntry
-    let accentColor: Color
     @State private var isExpanded = false
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
@@ -572,17 +841,23 @@ private struct CompactSessionRow: View {
                     .lineLimit(isExpanded ? nil : 1)
 
                 Spacer()
-                
+
+                if let gym = session.gymName, !gym.isEmpty {
+                    Text(gym)
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+
                 Image(systemName: "chevron.down")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(Theme.textTertiary)
                     .rotationEffect(.degrees(isExpanded ? -180 : 0))
             }
-            
+
             if isExpanded {
                 VStack(alignment: .leading, spacing: 8) {
                     Divider().background(Color.white.opacity(0.1))
-                    
+
                     HStack {
                         Text(session.date.formatted(.dateTime.weekday(.wide).year()))
                             .font(.system(size: 12))
@@ -591,10 +866,10 @@ private struct CompactSessionRow: View {
                         if let rpe = session.rpe {
                             Text("RPE \(String(format: "%.1f", rpe))")
                                 .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(.white)
                         }
                     }
-                    
+
                     if !session.notes.isEmpty {
                         Text(session.notes)
                             .font(.system(size: 13))
@@ -614,6 +889,242 @@ private struct CompactSessionRow: View {
                 isExpanded.toggle()
             }
         }
+    }
+}
+
+// MARK: - Session Detail View
+
+struct SessionDetailView: View {
+    @EnvironmentObject var workoutStore: WorkoutStore
+    let session: WorkoutLogEntry
+
+    @State private var isEditing = false
+    @State private var editedSets: [DraftSetEntry] = []
+    @State private var editedNotes: String = ""
+    @State private var editedGym: String = ""
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                // RPE & Gym Display
+                HStack(spacing: 12) {
+                    if let rpe = session.rpe {
+                        HStack(spacing: 6) {
+                            Text("RPE")
+                                .font(.system(size: 13, weight: .bold, design: .rounded))
+                                .foregroundStyle(Theme.textSecondary)
+                            Text(String(format: "%.1f", rpe))
+                                .font(.system(size: 15, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(Color.white.opacity(0.12), in: Capsule())
+                        }
+                    }
+
+                    if !isEditing, let gym = session.gymName, !gym.isEmpty {
+                        HStack(spacing: 5) {
+                            Image(systemName: "mappin.and.ellipse")
+                                .font(.system(size: 11, weight: .bold))
+                            Text(gym)
+                                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(Color.white.opacity(0.12), in: Capsule())
+                    }
+                }
+
+                if isEditing {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("GYM")
+                            .font(.system(size: 11, weight: .bold, design: .monospaced))
+                            .foregroundStyle(Theme.textSecondary)
+                            .tracking(1.5)
+
+                        TextField("Gym name", text: $editedGym)
+                            .font(.body)
+                            .foregroundStyle(.white)
+                            .padding(14)
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(Theme.border, lineWidth: 1)
+                            )
+                    }
+                }
+
+                // Notes
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("NOTES")
+                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Theme.textSecondary)
+                        .tracking(1.5)
+
+                    if isEditing {
+                        TextField("How did it feel?", text: $editedNotes, axis: .vertical)
+                            .font(.body)
+                            .foregroundStyle(.white)
+                            .padding(14)
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(Theme.border, lineWidth: 1)
+                            )
+                    } else {
+                        if session.notes.isEmpty {
+                            Text("No notes")
+                                .font(.body)
+                                .foregroundStyle(Theme.textTertiary)
+                                .italic()
+                        } else {
+                            Text(session.notes)
+                                .font(.body)
+                                .foregroundStyle(.white)
+                                .padding(14)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                    }
+                }
+
+                // Sets
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("SETS")
+                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Theme.textSecondary)
+                        .tracking(1.5)
+
+                    VStack(spacing: 0) {
+                        if isEditing {
+                            ForEach($editedSets) { $set in
+                                HStack {
+                                    Text("\((editedSets.firstIndex(where: { $0.id == set.id }) ?? 0) + 1)")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(.white)
+                                        .frame(width: 24, alignment: .leading)
+                                    TextField("Weight", value: $set.weight, format: .number)
+                                        .keyboardType(.decimalPad)
+                                        .font(.body.weight(.medium))
+                                        .foregroundStyle(.white)
+                                        .multilineTextAlignment(.trailing)
+                                    Text("kg")
+                                        .font(.subheadline)
+                                        .foregroundStyle(Theme.textTertiary)
+                                        .frame(width: 30, alignment: .leading)
+
+                                    Spacer()
+
+                                    TextField("Reps", value: $set.reps, format: .number)
+                                        .keyboardType(.numberPad)
+                                        .font(.body.weight(.medium))
+                                        .foregroundStyle(.white)
+                                        .multilineTextAlignment(.trailing)
+                                    Text("reps")
+                                        .font(.subheadline)
+                                        .foregroundStyle(Theme.textTertiary)
+                                        .frame(width: 40, alignment: .leading)
+                                }
+                                .padding(.vertical, 12)
+                                .padding(.horizontal, 16)
+                                Divider().background(Color.white.opacity(0.1))
+                            }
+                        } else {
+                            ForEach(Array(session.sets.enumerated()), id: \.element.id) { index, set in
+                                HStack {
+                                    Text("\(index + 1)")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(.white)
+                                        .frame(width: 24, alignment: .leading)
+
+                                    Text("\(Int(set.weight))")
+                                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                                        .foregroundStyle(.white)
+                                    Text("kg")
+                                        .font(.subheadline)
+                                        .foregroundStyle(Theme.textTertiary)
+
+                                    Spacer()
+
+                                    Text("\(set.reps)")
+                                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                                        .foregroundStyle(.white)
+                                    Text("reps")
+                                        .font(.subheadline)
+                                        .foregroundStyle(Theme.textTertiary)
+                                }
+                                .padding(.vertical, 12)
+                                .padding(.horizontal, 16)
+
+                                if index < session.sets.count - 1 {
+                                    Divider().background(Color.white.opacity(0.1))
+                                }
+                            }
+                        }
+                    }
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(Theme.border, lineWidth: 1)
+                    )
+                }
+
+                if isEditing {
+                    Button {
+                        workoutStore.deleteEntry(session)
+                        dismiss()
+                    } label: {
+                        Text("Delete Session")
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(.red)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .padding(.top, 10)
+                }
+            }
+            .padding(20)
+        }
+        .background(Theme.background)
+        .navigationTitle(session.date.formatted(.dateTime.weekday(.wide).month().day()))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if isEditing {
+                    Button("Done") {
+                        saveEdits()
+                    }
+                    .font(.body.bold())
+                } else {
+                    Button {
+                        startEditing()
+                    } label: {
+                        Image(systemName: "pencil")
+                            .foregroundStyle(.white)
+                    }
+                }
+            }
+        }
+    }
+
+    private func startEditing() {
+        editedSets = session.sets.map { DraftSetEntry(id: $0.id, weight: $0.weight, reps: $0.reps) }
+        editedNotes = session.notes
+        editedGym = session.gymName ?? ""
+        isEditing = true
+    }
+
+    private func saveEdits() {
+        var updated = session
+        updated.sets = editedSets.map { $0.asSetEntry }.filter { $0.weight > 0 || $0.reps > 0 }
+        updated.notes = editedNotes
+        let trimmedGym = editedGym.trimmingCharacters(in: .whitespacesAndNewlines)
+        updated.gymName = trimmedGym.isEmpty ? nil : trimmedGym
+        workoutStore.updateEntry(updated)
+        isEditing = false
     }
 }
 

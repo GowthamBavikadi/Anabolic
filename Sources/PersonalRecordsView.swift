@@ -43,22 +43,19 @@ struct PersonalRecordsView: View {
 private struct PRRow: View {
     let pr: PersonalRecord
 
+    private var muscle: MuscleGroup {
+        MuscleGroup.resolve(from: "", exerciseName: pr.exerciseName)
+    }
+
     private var exerciseColors: [Color] {
-        let lower = pr.exerciseName.lowercased()
-        if lower.contains("squat") || lower.contains("leg") || lower.contains("lunge") || lower.contains("deadlift") {
-            return [.green, .teal]
-        } else if lower.contains("row") || lower.contains("pull") || lower.contains("curl") {
-            return [.purple, .indigo]
-        } else {
-            return [.blue, .indigo]
-        }
+        muscle.tileGradient
     }
 
     var body: some View {
         HStack(spacing: 14) {
             // Trophy badge with exercise-type tint
             ZStack {
-                HealthBadge(icon: "trophy.fill", colors: [.yellow, .orange], size: 44, iconSize: 18)
+                HealthBadge(icon: "trophy.fill", colors: exerciseColors, size: 44, iconSize: 18)
             }
 
             VStack(alignment: .leading, spacing: 3) {
@@ -84,7 +81,7 @@ private struct PRRow: View {
                         .foregroundStyle(Theme.textTertiary)
                     Text("\(Int(pr.estimated1RM)) kg")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(muscle.primaryColor)
                 }
             }
         }

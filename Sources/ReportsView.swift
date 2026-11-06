@@ -35,7 +35,6 @@ struct ReportsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    // Segment picker
                     Picker("Report Type", selection: $reportType) {
                         ForEach(ReportType.allCases) { type in
                             Text(type.rawValue).tag(type)
@@ -55,8 +54,14 @@ struct ReportsView: View {
                 .padding(.vertical)
                 .safeAreaPadding(.bottom, 100)
             }
-            .background(Theme.background)
-            .navigationTitle("Reports")
+            .background(
+                AmbientCanvasBackground(
+                    primaryColor: reportType == .nutrition ? HealthRingColors.calories : HealthRingColors.protein,
+                    secondaryColor: HealthRingColors.carbs,
+                    intensity: 0.16
+                )
+            )
+            .navigationTitle("Trends")
         }
         .onAppear {
             if selectedExercise.isEmpty, let first = allExercises.first {
@@ -74,17 +79,14 @@ struct ReportsView: View {
         let avg = chartData.reduce(0) { $0 + $1.calories } / 7.0
 
         return VStack(spacing: 16) {
-            // ── Calorie chart card ──
             VStack(alignment: .leading, spacing: 14) {
-                // Icon + title row
                 HStack(spacing: 10) {
-                    HealthBadge(icon: "flame.fill", colors: [.orange, .red], size: 36, iconSize: 15)
+                    HealthBadge(icon: "flame.fill", colors: [HealthRingColors.calories, HealthRingColors.caloriesSecondary], size: 36, iconSize: 15)
                     Text("Calories — Last 7 Days")
                         .font(.headline)
                         .foregroundStyle(.white)
                 }
 
-                // Large average number (Apple Health style)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .lastTextBaseline, spacing: 4) {
                         Text("\(Int(avg))")
@@ -99,7 +101,6 @@ struct ReportsView: View {
                         .foregroundStyle(Theme.textTertiary)
                 }
 
-                // Bar chart
                 Chart(chartData, id: \.day) { data in
                     BarMark(
                         x: .value("Day", data.day),
@@ -108,8 +109,8 @@ struct ReportsView: View {
                     )
                     .foregroundStyle(
                         selectedNutritionDay == data.day
-                            ? Color.orange
-                            : Color.orange.opacity(0.42)
+                            ? HealthRingColors.calories
+                            : HealthRingColors.calories.opacity(0.45)
                     )
                     .cornerRadius(6)
                 }
@@ -125,7 +126,7 @@ struct ReportsView: View {
                     }
                 }
                 .chartXAxis {
-                    AxisMarks { value in
+                    AxisMarks { _ in
                         AxisValueLabel()
                             .font(.system(size: 10, design: .rounded))
                             .foregroundStyle(Theme.textTertiary)
@@ -135,37 +136,37 @@ struct ReportsView: View {
                     plot.background(Color.clear)
                 }
 
-                // Selected-day macro breakdown
                 if let selected = selectedNutritionDay,
                    let stats = chartData.first(where: { $0.day == selected }) {
                     VStack(spacing: 10) {
                         HStack {
-                            Text("Macros for \(selected)")
+                            Text("Day Breakdown — \(selected)")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.white)
                             Spacer()
-                            Text("\(Int(stats.calories)) kcal")
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(.orange)
                         }
                         HStack(spacing: 0) {
+                            MacroDetailCell(label: "Calories", value: "\(Int(stats.calories))",
+                                           color: HealthRingColors.calories)
+                            Divider().frame(height: 28)
+                                .overlay(Color.white.opacity(0.1))
                             MacroDetailCell(label: "Protein", value: "\(Int(stats.protein))g",
                                            color: HealthRingColors.protein)
                             Divider().frame(height: 28)
                                 .overlay(Color.white.opacity(0.1))
                             MacroDetailCell(label: "Carbs",   value: "\(Int(stats.carbs))g",
-                                           color: .teal)
+                                           color: HealthRingColors.carbs)
                             Divider().frame(height: 28)
                                 .overlay(Color.white.opacity(0.1))
                             MacroDetailCell(label: "Fat",     value: "\(Int(stats.fat))g",
-                                           color: .orange)
+                                           color: HealthRingColors.fat)
                         }
                     }
                     .padding(12)
                     .background(Theme.cardAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                            .strokeBorder(Theme.border, lineWidth: 1)
                     )
                 }
             }
@@ -181,7 +182,7 @@ struct ReportsView: View {
 
     private var sessionsReport: some View {
         let grouped = groupSessionsByDay()
-        
+
         return VStack(spacing: 16) {
             if grouped.isEmpty {
                 Text("No sessions logged yet.")
@@ -190,7 +191,10 @@ struct ReportsView: View {
                     .padding()
             } else {
                 ForEach(grouped.sorted(by: { $0.key > $1.key }), id: \.key) { date, entries in
-                    SessionSummaryCard(date: date, entries: entries)
+                    let recordedDuration = workoutStore.recordedSessions
+                        .first(where: { Calendar.current.isDate($0.startDate, inSameDayAs: date) })?
+                        .formattedDuration
+                    SessionSummaryCard(date: date, entries: entries, recordedDuration: recordedDuration)
                 }
                 .padding(.horizontal)
             }
@@ -211,8 +215,9 @@ struct ReportsView: View {
     // ─────────────────────────────────────────────────────────────
 
     private var workoutsReport: some View {
-        VStack(spacing: 16) {
-            // Split overview
+        let activeMuscleForSelectedExercise = MuscleGroup.resolve(from: "", exerciseName: selectedExercise)
+
+        return VStack(spacing: 16) {
             if allSplits.isEmpty {
                 Text("Log a workout to see statistics.")
                     .font(.subheadline)
@@ -220,18 +225,37 @@ struct ReportsView: View {
                     .padding()
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Splits Overview")
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal)
+                    HStack {
+                        Text("Muscle Groups Overview")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                        Spacer()
+                        Text("Tap a card to filter chart")
+                            .font(.caption2)
+                            .foregroundStyle(Theme.textTertiary)
+                    }
+                    .padding(.horizontal)
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
                             ForEach(allSplits, id: \.self) { split in
-                                SplitCard(
-                                    split: split,
-                                    entries: workoutStore.entries.filter { $0.bodyPart == split }
-                                )
+                                let splitEntries = workoutStore.entries.filter { $0.bodyPart == split }
+                                let isSelectedSplit = MuscleGroup.resolve(from: split) == activeMuscleForSelectedExercise
+                                Button {
+                                    if let topExercise = splitEntries.first?.exerciseName {
+                                        withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
+                                            selectedExercise = topExercise
+                                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                        }
+                                    }
+                                } label: {
+                                    SplitCard(
+                                        split: split,
+                                        entries: splitEntries,
+                                        isSelected: isSelectedSplit
+                                    )
+                                }
+                                .buttonStyle(.plain)
                             }
                         }
                         .padding(.horizontal)
@@ -239,11 +263,13 @@ struct ReportsView: View {
                 }
             }
 
-            // Exercise trend chart
             if !allExercises.isEmpty {
+                let selectedMuscle = activeMuscleForSelectedExercise
+                let lineAccent = selectedMuscle.primaryColor
+
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
-                        HealthBadge(icon: "chart.xyaxis.line", colors: [.purple, .indigo], size: 36, iconSize: 15)
+                        HealthBadge(icon: "chart.xyaxis.line", colors: selectedMuscle.tileGradient, size: 36, iconSize: 15)
                         Text("Exercise Trends")
                             .font(.headline)
                             .foregroundStyle(.white)
@@ -253,7 +279,7 @@ struct ReportsView: View {
                                 Text(ex).tag(ex)
                             }
                         }
-                        .tint(.orange)
+                        .tint(lineAccent)
                     }
 
                     Picker("Grouping", selection: $timeGrouping) {
@@ -268,10 +294,9 @@ struct ReportsView: View {
                             .font(.subheadline)
                             .foregroundStyle(Theme.textSecondary)
                     } else {
-                        // Max weight line chart
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
-                                Circle().fill(.purple).frame(width: 8, height: 8)
+                                Circle().fill(lineAccent).frame(width: 8, height: 8)
                                 Text("Max Weight")
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(Theme.textSecondary)
@@ -294,12 +319,12 @@ struct ReportsView: View {
                                     y: .value("Weight", data.maxWeight)
                                 )
                                 .interpolationMethod(.catmullRom)
-                                .foregroundStyle(.purple)
-                                .lineStyle(StrokeStyle(lineWidth: 2))
+                                .foregroundStyle(lineAccent)
+                                .lineStyle(StrokeStyle(lineWidth: 2.5))
                                 .symbol {
                                     Circle()
-                                        .fill(.purple)
-                                        .frame(width: 6, height: 6)
+                                        .fill(lineAccent)
+                                        .frame(width: 7, height: 7)
                                         .overlay(Circle().strokeBorder(.black, lineWidth: 1.5))
                                 }
                             }
@@ -314,7 +339,7 @@ struct ReportsView: View {
                                 }
                             }
                             .chartXAxis {
-                                AxisMarks { value in
+                                AxisMarks { _ in
                                     AxisValueLabel()
                                         .font(.system(size: 9, design: .rounded))
                                         .foregroundStyle(Theme.textTertiary)
@@ -323,7 +348,6 @@ struct ReportsView: View {
                             .chartPlotStyle { plot in plot.background(Color.clear) }
                         }
 
-                        // Weekly volume area+line chart
                         if timeGrouping == .weekly {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
@@ -350,7 +374,7 @@ struct ReportsView: View {
                                         y: .value("Volume", data.volume)
                                     )
                                     .interpolationMethod(.catmullRom)
-                                    .foregroundStyle(HealthRingColors.protein.opacity(0.12))
+                                    .foregroundStyle(HealthRingColors.protein.opacity(0.14))
 
                                     LineMark(
                                         x: .value("Time", data.label),
@@ -377,7 +401,7 @@ struct ReportsView: View {
                                     }
                                 }
                                 .chartXAxis {
-                                    AxisMarks { value in
+                                    AxisMarks { _ in
                                         AxisValueLabel()
                                             .font(.system(size: 9, design: .rounded))
                                             .foregroundStyle(Theme.textTertiary)
@@ -463,8 +487,10 @@ struct ReportsView: View {
 private struct SplitCard: View {
     let split: String
     let entries: [WorkoutLogEntry]
+    var isSelected: Bool = false
 
-    private var colors: [Color] { BodyPartColor.colors(for: split) }
+    private var muscle: MuscleGroup { MuscleGroup.resolve(from: split) }
+    private var colors: [Color] { muscle.tileGradient }
 
     private var totalVol: Double {
         entries.reduce(0.0) { acc, entry in
@@ -478,7 +504,7 @@ private struct SplitCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HealthBadge(icon: splitIcon(for: split), colors: colors, size: 44, iconSize: 18)
+            HealthBadge(icon: muscle.icon, colors: colors, size: 44, iconSize: 18)
 
             Text(split)
                 .font(.headline)
@@ -491,7 +517,7 @@ private struct SplitCard: View {
                 HStack(alignment: .lastTextBaseline, spacing: 2) {
                     Text("\(Int(totalVol))")
                         .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundStyle(colors.first ?? .blue)
+                        .foregroundStyle(muscle.primaryColor)
                     Text("kg")
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
@@ -509,16 +535,11 @@ private struct SplitCard: View {
         }
         .padding(16)
         .frame(width: 150, alignment: .leading)
-        .healthCard(radius: 18)
-    }
-
-    private func splitIcon(for split: String) -> String {
-        switch split {
-        case "Push":  return "figure.strengthtraining.traditional"
-        case "Pull":  return "figure.climbing"
-        case "Legs":  return "figure.step.training"
-        default:      return "dumbbell.fill"
-        }
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(isSelected ? muscle.primaryColor.opacity(0.75) : Theme.border, lineWidth: isSelected ? 1.5 : 1)
+        )
     }
 }
 
@@ -540,10 +561,6 @@ private struct MacroDetailCell: View {
     }
 }
 
-// ─────────────────────────────────────────────────────────────
-// MARK: Date Formatters
-// ─────────────────────────────────────────────────────────────
-
 private struct Formatter {
     static let dayOfWeek: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "E"; return f
@@ -563,57 +580,71 @@ private struct Formatter {
 struct SessionSummaryCard: View {
     let date: Date
     let entries: [WorkoutLogEntry]
-    
+    var recordedDuration: String? = nil
+
     private var totalVolume: Double {
         entries.reduce(0) { total, entry in
             total + entry.sets.reduce(0) { $0 + ($1.weight * Double($1.reps)) }
         }
     }
-    
+
     private var totalSets: Int {
         entries.reduce(0) { $0 + $1.sets.count }
     }
-    
+
     private var musclesHit: [String] {
         Array(Set(entries.map { $0.bodyPart })).sorted()
     }
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            // Header: Date & Volume
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(date.formatted(.dateTime.weekday(.wide)))
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Theme.textSecondary)
-                        .textCase(.uppercase)
-                    
+                    HStack(spacing: 8) {
+                        Text(date.formatted(.dateTime.weekday(.wide)))
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Theme.textSecondary)
+                            .textCase(.uppercase)
+
+                        if let recordedDuration {
+                            HStack(spacing: 4) {
+                                Image(systemName: "stopwatch.fill")
+                                    .font(.system(size: 10))
+                                Text(recordedDuration)
+                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                            }
+                            .foregroundStyle(HealthRingColors.protein)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(HealthRingColors.protein.opacity(0.14), in: Capsule())
+                        }
+                    }
+
                     Text(date.formatted(.dateTime.day().month(.wide).year()))
                         .font(.system(size: 22, weight: .bold))
                         .foregroundStyle(.white)
                 }
-                
+
                 Spacer()
-                
+
                 VStack(alignment: .trailing, spacing: 4) {
                     Text("TOTAL VOLUME")
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .foregroundStyle(Theme.textTertiary)
-                    
+
                     HStack(alignment: .lastTextBaseline, spacing: 2) {
                         Text("\(Int(totalVolume))")
                             .font(.system(size: 24, weight: .bold, design: .rounded))
-                            .foregroundStyle(.purple)
+                            .foregroundStyle(HealthRingColors.protein)
                         Text("kg")
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
             }
-            
+
             Divider().background(Color.white.opacity(0.1))
-            
-            // Stats Row
+
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("MUSCLES HIT")
@@ -623,9 +654,9 @@ struct SessionSummaryCard: View {
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(.white)
                 }
-                
+
                 Spacer()
-                
+
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("EXERCISES")
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
@@ -634,9 +665,9 @@ struct SessionSummaryCard: View {
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(.white)
                 }
-                
+
                 Spacer()
-                
+
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("SETS")
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
@@ -646,11 +677,13 @@ struct SessionSummaryCard: View {
                         .foregroundStyle(.white)
                 }
             }
-            
-            // Exercise Breakdown
+
             VStack(spacing: 8) {
                 ForEach(entries) { entry in
                     HStack {
+                        Circle()
+                            .fill(entry.primaryMuscle.primaryColor)
+                            .frame(width: 6, height: 6)
                         Text(entry.exerciseName)
                             .font(.system(size: 14))
                             .foregroundStyle(Theme.textSecondary)
@@ -658,7 +691,7 @@ struct SessionSummaryCard: View {
                         let bestSet = entry.topSet
                         if let best = bestSet {
                             Text("\(Int(best.weight))kg × \(best.reps)")
-                                .font(.system(size: 13, weight: .medium, design: .rounded))
+                                .font(.system(size: 13, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.white)
                         } else {
                             Text("\(entry.sets.count) sets")

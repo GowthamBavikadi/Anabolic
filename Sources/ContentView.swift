@@ -46,16 +46,15 @@ struct ContentView: View {
                     .toolbar(.hidden, for: .tabBar)
             }
 
-            // Apple Health–style floating capsule tab bar
+            // Apple Fitness–style floating glass capsule tab bar
             FloatingTabBar(selection: $selection, onReselect: { tab in
                 if tab == .workout {
                     workoutResetID = UUID()
                 }
-                // Add others if needed
             })
         }
         .preferredColorScheme(.dark)
-        .tint(.orange)
+        .tint(HealthRingColors.calories)
     }
 }
 
@@ -64,16 +63,14 @@ struct ContentView: View {
 private struct FloatingTabBar: View {
     @Binding var selection: Tab
     var onReselect: ((Tab) -> Void)
-    @Namespace private var animation
 
-    private let tabs: [(Tab, String, String, String)] = [
-        (.home,    "Home",    "house",       "house.fill"),
-        (.log,     "Log",     "plus.circle", "plus.circle.fill"),
-        (.workout, "Workout", "dumbbell",    "dumbbell.fill"),
-        (.reports, "Reports", "chart.bar",   "chart.bar.fill")
+    private let tabs: [(Tab, String, String, String, Color)] = [
+        (.home,    "Summary", "heart.text.square", "heart.text.square.fill", HealthRingColors.calories),
+        (.log,     "Food",    "fork.knife.circle", "fork.knife.circle.fill", HealthRingColors.fat),
+        (.workout, "Workout", "figure.strengthtraining.traditional", "figure.strengthtraining.traditional", HealthRingColors.protein),
+        (.reports, "Trends",  "chart.bar.xaxis",   "chart.bar.xaxis",        HealthRingColors.carbs)
     ]
 
-    /// Drag offset during a swipe gesture
     @State private var dragOffset: CGFloat = 0
     @State private var isDragging = false
 
@@ -82,82 +79,79 @@ private struct FloatingTabBar: View {
     }
 
     var body: some View {
-        if #available(iOS 26.0, *) {
-            GeometryReader { geo in
-                let tabWidth = (geo.size.width - 12) / CGFloat(tabs.count) // minus padding
-                let currentIndex = CGFloat(tabIndex(selection))
-                let targetX = currentIndex * tabWidth
-                let clampedOffset = max(0, min(targetX + dragOffset, tabWidth * CGFloat(tabs.count - 1)))
+        GeometryReader { geo in
+            let tabWidth = (geo.size.width - 12) / CGFloat(tabs.count)
+            let currentIndex = CGFloat(tabIndex(selection))
+            let targetX = currentIndex * tabWidth
+            let clampedOffset = max(0, min(targetX + dragOffset, tabWidth * CGFloat(tabs.count - 1)))
 
-                ZStack(alignment: .leading) {
-                    // Sliding glass bubble
-                    Capsule()
-                        .fill(Color.white.opacity(0.14))
-                        .frame(width: tabWidth, height: 56)
-                        .offset(x: clampedOffset)
-                        .animation(isDragging ? nil : .spring(response: 0.35, dampingFraction: 0.82), value: clampedOffset)
+            ZStack(alignment: .leading) {
+                // Sliding glass pill
+                Capsule()
+                    .fill(Color.white.opacity(0.14))
+                    .frame(width: tabWidth, height: 56)
+                    .offset(x: clampedOffset)
+                    .animation(isDragging ? nil : .spring(response: 0.35, dampingFraction: 0.82), value: clampedOffset)
 
-                    // Tab buttons
-                    HStack(spacing: 0) {
-                        ForEach(Array(tabs.enumerated()), id: \.element.0) { index, item in
-                            let (tab, title, icon, activeIcon) = item
-                            let isActive = selection == tab
+                // Tab buttons
+                HStack(spacing: 0) {
+                    ForEach(Array(tabs.enumerated()), id: \.element.0) { _, item in
+                        let (tab, title, icon, activeIcon, activeColor) = item
+                        let isActive = selection == tab
 
-                            Button {
-                                if isActive {
-                                    onReselect(tab)
-                                } else {
-                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
-                                        selection = tab
-                                    }
+                        Button {
+                            if isActive {
+                                onReselect(tab)
+                            } else {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                                    selection = tab
                                 }
-                            } label: {
-                                VStack(spacing: 4) {
-                                    Image(systemName: isActive ? activeIcon : icon)
-                                        .font(.system(size: 20, weight: isActive ? .semibold : .regular))
-                                        .foregroundStyle(isActive ? .white : Theme.textTertiary)
-
-                                    Text(title)
-                                        .font(.system(size: 10, weight: isActive ? .bold : .medium, design: .rounded))
-                                        .foregroundStyle(isActive ? .white : Theme.textTertiary)
-                                }
-                                .frame(width: tabWidth, height: 56)
-                                .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                        } label: {
+                            VStack(spacing: 4) {
+                                Image(systemName: isActive ? activeIcon : icon)
+                                    .font(.system(size: 19, weight: isActive ? .semibold : .regular))
+                                    .foregroundStyle(isActive ? activeColor : Theme.textTertiary)
+
+                                Text(title)
+                                    .font(.system(size: 10, weight: isActive ? .bold : .medium, design: .rounded))
+                                    .foregroundStyle(isActive ? .white : Theme.textTertiary)
+                            }
+                            .frame(width: tabWidth, height: 56)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                     }
                 }
-                .gesture(
-                    DragGesture(minimumDistance: 8)
-                        .onChanged { value in
-                            isDragging = true
-                            dragOffset = value.translation.width
-                        }
-                        .onEnded { value in
-                            isDragging = false
-                            let currentIdx = tabIndex(selection)
-                            let rawNewIdx = CGFloat(currentIdx) + (dragOffset / tabWidth)
-                            let snappedIdx = max(0, min(tabs.count - 1, Int(rawNewIdx.rounded())))
-                            dragOffset = 0
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
-                                selection = tabs[snappedIdx].0
-                            }
-                        }
-                )
             }
-            .frame(height: 56)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 6)
-            .glassEffect()
-            .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
-            .padding(.horizontal, 16)
-            .padding(.bottom, 8)
-            .ignoresSafeArea(.keyboard, edges: .bottom)
-        } else {
-            // Fallback on earlier versions
+            .gesture(
+                DragGesture(minimumDistance: 8)
+                    .onChanged { value in
+                        isDragging = true
+                        dragOffset = value.translation.width
+                    }
+                    .onEnded { _ in
+                        isDragging = false
+                        let currentIdx = tabIndex(selection)
+                        let rawNewIdx = CGFloat(currentIdx) + (dragOffset / tabWidth)
+                        let snappedIdx = max(0, min(tabs.count - 1, Int(rawNewIdx.rounded())))
+                        dragOffset = 0
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                            selection = tabs[snappedIdx].0
+                        }
+                    }
+            )
         }
+        .frame(height: 56)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 6)
+        .glassEffect()
+        .clipShape(Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 }
 

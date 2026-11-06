@@ -11,46 +11,37 @@ struct HealthBadge: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+            RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
                 .fill(
-                    LinearGradient(
-                        colors: colors.map { $0.opacity(0.18) },
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                        .strokeBorder(colors.first?.opacity(0.22) ?? Color.white.opacity(0.08), lineWidth: 1)
-                )
-
-            Image(systemName: icon)
-                .font(.system(size: iconSize, weight: .semibold))
-                .foregroundStyle(
                     LinearGradient(
                         colors: colors,
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
+                .shadow(color: colors.first?.opacity(0.32) ?? .black.opacity(0.1), radius: size * 0.12, x: 0, y: size * 0.05)
+
+            Image(systemName: icon)
+                .font(.system(size: iconSize, weight: .semibold))
+                .foregroundStyle(.white)
         }
         .frame(width: size, height: size)
     }
 }
 
-/// Applies the standard dark card background + 8 % white border used everywhere.
+/// Applies the standard Apple dark elevated card background + subtle specular border.
 extension View {
     func healthCard(radius: CGFloat = 20) -> some View {
         self
             .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                    .strokeBorder(Theme.border, lineWidth: 1)
             )
     }
 }
 
-/// Standard card for content with a white border.
+/// Standard card for content with a subtle border.
 struct ContentCard<Content: View>: View {
     @ViewBuilder var content: Content
 
@@ -60,24 +51,18 @@ struct ContentCard<Content: View>: View {
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                    .strokeBorder(Theme.borderStrong, lineWidth: 1)
             )
     }
 }
 
-// MARK: - Body-Part Color System
+// MARK: - Unified Body-Part Color System (Delegated to MuscleGroup Apple HIG Palette)
 
 enum BodyPartColor {
     static func colors(for bodyPart: String) -> [Color] {
-        switch bodyPart {
-        case "Push":  return [.blue, .indigo]
-        case "Pull":  return [.purple, Color(red: 0.55, green: 0.2, blue: 0.9)]
-        case "Legs":  return [.green, .teal]
-        default:      return [.orange, .yellow]
-        }
+        MuscleGroup.resolve(from: bodyPart).tileGradient
     }
 
-    // Legacy single-color helper kept for backward compat
     static func color(for bodyPart: String) -> Color {
         colors(for: bodyPart).first ?? .orange
     }
@@ -205,7 +190,7 @@ private struct SearchResultsSection: View {
             Button(action: onAddNew) {
                 ContentCard {
                     HStack {
-                        Image(systemName: "plus.circle.fill").foregroundStyle(.orange)
+                        Image(systemName: "plus.circle.fill").foregroundStyle(HealthRingColors.protein)
                         Text(query.isEmpty ? "Add new exercise" : "Add \"\(query)\" as new exercise")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(.white)
@@ -298,9 +283,9 @@ private struct ExerciseSquareTile: View {
             Image(systemName: WorkoutStore.icon(forExercise: exercise.name))
                 .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(.black)
-            
+
             Spacer(minLength: 24)
-            
+
             Text(exercise.name)
                 .font(.system(size: 16, weight: .semibold, design: .default))
                 .foregroundStyle(.black)
@@ -310,7 +295,6 @@ private struct ExerciseSquareTile: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Using the first color of the body part colors for a solid vibrant background
         .background(
             BodyPartColor.color(for: exercise.bodyPart),
             in: RoundedRectangle(cornerRadius: 18, style: .continuous)

@@ -5,21 +5,32 @@ struct FoodDetailView: View {
     @Environment(\.dismiss) private var dismiss
     let entry: FoodEntry
 
-    @State private var showingCustomLog = false
+    // Inline interactive serving scrubber state
+    @State private var amountString: String = "100"
+    @State private var selectedUnit: String = "g"
+    @State private var selectedMeal: MealType = .breakfast
+    @State private var didInitialize: Bool = false
 
-    // Ring colors
-    private let calColor = Color.purple
-    private let proteinColor = Color(red: 0.57, green: 0.91, blue: 0.16) // green
-    private let carbsColor = Color.teal
+    private var isAlreadyLoggedToday: Bool {
+        store.today.entries.contains(where: { $0.id == entry.id })
+    }
+
+    private var scaledEntry: FoodEntry {
+        let typed = Double(amountString) ?? (entry.servingAmount ?? 100)
+        var scaled = entry.scaled(to: max(0, typed), unitOverride: selectedUnit)
+        scaled.meal = selectedMeal
+        scaled.loggedHour = isAlreadyLoggedToday ? (entry.loggedHour ?? selectedMeal.defaultHour) : store.activeLogHour
+        return scaled
+    }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 24) {
+            VStack(spacing: 22) {
 
                 // MARK: - Title
                 VStack(spacing: 4) {
                     Text(entry.name)
-                        .font(.title3.weight(.semibold))
+                        .font(.title2.weight(.bold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                     if let brand = entry.brand, !brand.isEmpty {
@@ -27,278 +38,253 @@ struct FoodDetailView: View {
                             .font(.subheadline)
                             .foregroundStyle(Theme.textSecondary)
                     }
-                    Text(entry.servingSize)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.textTertiary)
+                    Text(scaledEntry.servingSize)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
                 }
-                .padding(.top, 16)
+                .padding(.top, 12)
 
-                // MARK: - Concentric Rings
+                // MARK: - Concentric Apple Fitness Rings (Live-Animated With Serving Scrubber!)
                 ZStack {
-                    // Outer ring — Calories (purple)
+                    // Outer ring — Calories (Move Pink-Red)
                     Circle()
-                        .stroke(calColor.opacity(0.15), lineWidth: 14)
+                        .stroke(HealthRingColors.calories.opacity(0.15), lineWidth: 14)
                     Circle()
                         .trim(from: 0, to: calorieProgress)
-                        .stroke(calColor, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                        .stroke(
+                            HealthRingColors.calories,
+                            style: StrokeStyle(lineWidth: 14, lineCap: .round)
+                        )
                         .rotationEffect(.degrees(-90))
-                        .animation(.easeOut(duration: 0.6), value: calorieProgress)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: calorieProgress)
 
-                    // Middle ring — Protein (green)
+                    // Middle ring — Protein (Exercise Green)
                     Circle()
-                        .stroke(proteinColor.opacity(0.15), lineWidth: 12)
+                        .stroke(HealthRingColors.protein.opacity(0.15), lineWidth: 12)
                         .padding(20)
                     Circle()
                         .trim(from: 0, to: proteinProgress)
-                        .stroke(proteinColor, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                        .stroke(
+                            HealthRingColors.protein,
+                            style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                        )
                         .rotationEffect(.degrees(-90))
                         .padding(20)
-                        .animation(.easeOut(duration: 0.6).delay(0.1), value: proteinProgress)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: proteinProgress)
 
-                    // Inner ring — Carbs (teal)
+                    // Inner ring — Carbs (Stand Cyan)
                     Circle()
-                        .stroke(carbsColor.opacity(0.15), lineWidth: 10)
+                        .stroke(HealthRingColors.carbs.opacity(0.15), lineWidth: 10)
                         .padding(38)
                     Circle()
                         .trim(from: 0, to: carbsProgress)
-                        .stroke(carbsColor, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                        .stroke(
+                            HealthRingColors.carbs,
+                            style: StrokeStyle(lineWidth: 10, lineCap: .round)
+                        )
                         .rotationEffect(.degrees(-90))
                         .padding(38)
-                        .animation(.easeOut(duration: 0.6).delay(0.2), value: carbsProgress)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: carbsProgress)
 
                     // Center label
                     VStack(spacing: 2) {
-                        Text("\(Int(entry.calories))")
+                        Text("\(Int(scaledEntry.calories))")
                             .font(.system(size: 28, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
-                        Text("cal")
+                        Text("kcal")
                             .font(.caption)
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
                 .frame(width: 170, height: 170)
 
-                // MARK: - Ring Legend
+                // MARK: - Live Macro Breakdown Row
                 HStack(spacing: 24) {
-                    RingLegend(color: calColor, label: "Calories", value: "\(Int(entry.calories))")
-                    RingLegend(color: proteinColor, label: "Protein", value: "\(Int(entry.protein))g")
-                    RingLegend(color: carbsColor, label: "Carbs", value: "\(Int(entry.carbs))g")
+                    MacroStat(label: "Protein", value: scaledEntry.protein, color: HealthRingColors.protein)
+                    MacroStat(label: "Carbs", value: scaledEntry.carbs, color: HealthRingColors.carbs)
+                    MacroStat(label: "Fat", value: scaledEntry.fat, color: HealthRingColors.fat)
                 }
 
-                // MARK: - Macro Stats
-                HStack(spacing: 28) {
-                    MacroStat(label: "Carbs", value: entry.carbs, color: carbsColor)
-                    MacroStat(label: "Fat", value: entry.fat, color: .orange)
-                    MacroStat(label: "Protein", value: entry.protein, color: proteinColor)
+                // MARK: - Inline Serving & Meal Logger Card (Updates Original Entry If Already Logged!)
+                VStack(spacing: 14) {
+                    HStack {
+                        Text("SERVING AMOUNT")
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .foregroundStyle(Theme.textSecondary)
+                            .tracking(1.3)
+                        Spacer()
+                        Menu {
+                            ForEach(MealType.allCases) { meal in
+                                Button {
+                                    selectedMeal = meal
+                                } label: {
+                                    Label(meal.rawValue, systemImage: meal.icon)
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 5) {
+                                Text(selectedMeal.rawValue)
+                                    .font(.subheadline.weight(.semibold))
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.system(size: 11, weight: .semibold))
+                            }
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 5)
+                            .background(Theme.cardAlt, in: Capsule())
+                            .overlay(Capsule().strokeBorder(Theme.borderStrong, lineWidth: 0.8))
+                        }
+                    }
+
+                    HStack(spacing: 12) {
+                        Button {
+                            stepAmount(by: -stepSize)
+                        } label: {
+                            Image(systemName: "minus")
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                                .frame(width: 40, height: 40)
+                                .background(Theme.cardAlt, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+
+                        HStack(spacing: 6) {
+                            TextField("Amount", text: $amountString)
+                                .keyboardType(.decimalPad)
+                                .font(.system(size: 28, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: 110)
+
+                            Text(selectedUnit)
+                                .font(.headline)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity)
+                        .background(Theme.cardAlt, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                        Button {
+                            stepAmount(by: stepSize)
+                        } label: {
+                            Image(systemName: "plus")
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                                .frame(width: 40, height: 40)
+                                .background(Theme.cardAlt, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    Button {
+                        Task {
+                            var updatedLog = scaledEntry
+                            if isAlreadyLoggedToday {
+                                updatedLog.id = entry.id
+                                store.updateLoggedEntry(updatedLog)
+                            } else {
+                                updatedLog.id = UUID()
+                                await store.addEntry(updatedLog)
+                            }
+                            UINotificationFeedbackGenerator().notificationOccurred(.success)
+                            dismiss()
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: isAlreadyLoggedToday ? "checkmark.circle.fill" : "plus.circle.fill")
+                                .foregroundStyle(.white)
+                            Text("Log to \(selectedMeal.rawValue)")
+                                .foregroundStyle(.white)
+                        }
+                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(
+                            Theme.pill,
+                            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
                 }
+                .padding(16)
+                .healthCard(radius: 20)
+                .padding(.horizontal)
 
                 // MARK: - Nutrient Details
                 VStack(spacing: 0) {
-                    NutrientRow(label: "Saturated Fat", value: entry.saturatedFat, unit: "g")
-                    NutrientRow(label: "Fiber", value: entry.fiber, unit: "g")
-                    NutrientRow(label: "Sugar", value: entry.sugar, unit: "g")
-                    NutrientRow(label: "Sodium", value: entry.sodium, unit: "mg")
-                    NutrientRow(label: "Cholesterol", value: entry.cholesterol, unit: "mg", isLast: true)
+                    NutrientRow(label: "Saturated Fat", value: scaledEntry.saturatedFat, unit: "g")
+                    NutrientRow(label: "Fiber", value: scaledEntry.fiber, unit: "g")
+                    NutrientRow(label: "Sugar", value: scaledEntry.sugar, unit: "g")
+                    NutrientRow(label: "Sodium", value: scaledEntry.sodium, unit: "mg")
+                    NutrientRow(label: "Cholesterol", value: scaledEntry.cholesterol, unit: "mg", isLast: true)
                 }
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Theme.border, lineWidth: 1)
+                )
                 .padding(.horizontal)
             }
             .padding(.bottom, 32)
         }
-        .background(Theme.background)
+        .background(
+            AmbientCanvasBackground(
+                primaryColor: Color(white: 0.26),
+                secondaryColor: Color(white: 0.16),
+                intensity: 0.12
+            )
+        )
         .navigationTitle(entry.name)
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            guard !didInitialize else { return }
+            didInitialize = true
+            let baseAmount = entry.servingAmount ?? 100
+            amountString = baseAmount == floor(baseAmount) ? String(Int(baseAmount)) : String(format: "%g", baseAmount)
+            selectedUnit = entry.servingUnit ?? "g"
+            selectedMeal = isAlreadyLoggedToday ? entry.meal : store.activeLogMeal
+        }
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    showingCustomLog = true
-                } label: {
-                    Image(systemName: "plus")
-                        .foregroundStyle(.white)
-                }
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     store.toggleFavorite(entry)
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 } label: {
                     Image(systemName: store.isFavorite(entry.name) ? "star.fill" : "star")
-                        .foregroundStyle(.white)
+                        .foregroundStyle(store.isFavorite(entry.name) ? HealthRingColors.fat : .white)
                 }
             }
         }
-        .sheet(isPresented: $showingCustomLog) {
-            LogCustomAmountSheet(entry: entry, onLog: {
-                dismiss()
-            })
-            .presentationDetents([.medium])
-        }
     }
 
-    // MARK: - Ring progress values (normalized to 0...1)
+    private var stepSize: Double {
+        (selectedUnit == "g" || selectedUnit == "ml") ? 25 : 1
+    }
 
-    /// Calories as fraction of daily goal
+    private func stepAmount(by delta: Double) {
+        let current = Double(amountString) ?? (entry.servingAmount ?? 100)
+        let next = max(selectedUnit == "g" || selectedUnit == "ml" ? 10 : 0.5, current + delta)
+        amountString = next == floor(next) ? String(Int(next)) : String(format: "%.1f", next)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
     private var calorieProgress: CGFloat {
         guard store.goal.calories > 0 else { return 0.5 }
-        return min(CGFloat(entry.calories / store.goal.calories), 1.0)
+        return min(CGFloat(scaledEntry.calories / store.goal.calories), 1.0)
     }
 
-    /// Protein as fraction of daily goal
     private var proteinProgress: CGFloat {
         guard store.goal.protein > 0 else { return 0.5 }
-        return min(CGFloat(entry.protein / store.goal.protein), 1.0)
+        return min(CGFloat(scaledEntry.protein / store.goal.protein), 1.0)
     }
 
-    /// Carbs as fraction of daily goal
     private var carbsProgress: CGFloat {
         guard store.goal.carbs > 0 else { return 0.5 }
-        return min(CGFloat(entry.carbs / store.goal.carbs), 1.0)
-    }
-}
-
-// MARK: - Ring Legend
-
-private struct RingLegend: View {
-    let color: Color
-    let label: String
-    let value: String
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(color)
-                .frame(width: 8, height: 8)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(value)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white)
-                Text(label)
-                    .font(.system(size: 10))
-                    .foregroundStyle(Theme.textTertiary)
-            }
-        }
-    }
-}
-
-// MARK: - Log Custom Amount Sheet
-
-private struct LogCustomAmountSheet: View {
-    @EnvironmentObject var store: NutritionStore
-    @Environment(\.dismiss) private var dismiss
-    let entry: FoodEntry
-    var onLog: () -> Void
-
-    @State private var amountString: String = ""
-    @State private var selectedMeal: MealType = .breakfast
-
-    init(entry: FoodEntry, onLog: @escaping () -> Void) {
-        self.entry = entry
-        self.onLog = onLog
-        let baseAmount = entry.servingAmount ?? 100
-        _amountString = State(initialValue: String(format: "%g", baseAmount))
-        _selectedMeal = State(initialValue: entry.meal)
-    }
-
-    private var ratio: Double {
-        let typedAmount = Double(amountString) ?? 0
-        let baseAmount = entry.servingAmount ?? 100
-        return baseAmount > 0 ? (typedAmount / baseAmount) : 0
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("How much are you having?") {
-                    HStack {
-                        TextField("Amount", text: $amountString)
-                            .keyboardType(.decimalPad)
-                            .font(.title3.weight(.semibold))
-                        Text(entry.servingUnit ?? "g")
-                            .foregroundStyle(Theme.textSecondary)
-                            .font(.title3)
-                    }
-                }
-
-                Section("Meal") {
-                    Picker("Meal", selection: $selectedMeal) {
-                        ForEach(MealType.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                }
-
-                Section("You'll be adding") {
-                    HStack(spacing: 16) {
-                        MiniMacro(label: "Cal", value: "\(Int(entry.calories * ratio))", color: .purple)
-                        MiniMacro(label: "Protein", value: "\(String(format: "%.1f", entry.protein * ratio))g", color: .green)
-                        MiniMacro(label: "Carbs", value: "\(String(format: "%.1f", entry.carbs * ratio))g", color: .teal)
-                        MiniMacro(label: "Fat", value: "\(String(format: "%.1f", entry.fat * ratio))g", color: .orange)
-                    }
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .background(Theme.background)
-            .navigationTitle("Log Amount")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Log It") {
-                        save()
-                    }
-                    .bold()
-                }
-            }
-        }
-    }
-
-    private func save() {
-        let typedAmount = Double(amountString) ?? 0
-        let generatedServingSize = "\(typedAmount == floor(typedAmount) ? String(Int(typedAmount)) : String(typedAmount)) \(entry.servingUnit ?? "g")"
-
-        let newEntry = FoodEntry(
-            name: entry.name,
-            brand: entry.brand,
-            calories: entry.calories * ratio,
-            protein: entry.protein * ratio,
-            carbs: entry.carbs * ratio,
-            fat: entry.fat * ratio,
-            servingSize: generatedServingSize,
-            servingAmount: typedAmount,
-            servingUnit: entry.servingUnit,
-            meal: selectedMeal,
-            saturatedFat: entry.saturatedFat * ratio,
-            fiber: entry.fiber * ratio,
-            sugar: entry.sugar * ratio,
-            sodium: entry.sodium * ratio,
-            cholesterol: entry.cholesterol * ratio,
-            isCustom: entry.isCustom
-        )
-
-        Task {
-            await store.addEntry(newEntry)
-            dismiss()
-            onLog()
-        }
-    }
-}
-
-private struct MiniMacro: View {
-    let label: String
-    let value: String
-    let color: Color
-
-    var body: some View {
-        VStack(spacing: 4) {
-            Text(value)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(.white)
-            Text(label)
-                .font(.system(size: 10))
-                .foregroundStyle(Theme.textSecondary)
-            Circle().fill(color).frame(width: 5, height: 5)
-        }
-        .frame(maxWidth: .infinity)
+        return min(CGFloat(scaledEntry.carbs / store.goal.carbs), 1.0)
     }
 }
 
@@ -309,10 +295,15 @@ private struct MacroStat: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Text("\(Int(value))g").font(.headline).foregroundStyle(.white)
-            Text(label).font(.caption).foregroundStyle(Theme.textSecondary)
+            Text("\(String(format: "%.1f", value))g")
+                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
             Circle().fill(color).frame(width: 6, height: 6)
         }
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -342,7 +333,7 @@ private struct NutrientRow: View {
 
 #Preview {
     NavigationStack {
-        FoodDetailView(entry: FoodEntry(name: "Milk", brand: "Vijaya", calories: 285, protein: 14.5, carbs: 23, fat: 15, servingSize: "500 ml", meal: .breakfast, saturatedFat: 9, fiber: 0, sugar: 12, sodium: 120, cholesterol: 24))
+        FoodDetailView(entry: FoodEntry(name: "Milk", brand: "Vijaya", calories: 285, protein: 14.5, carbs: 23, fat: 15, servingSize: "500 ml", servingAmount: 500, servingUnit: "ml", meal: .breakfast, saturatedFat: 9, fiber: 0, sugar: 12, sodium: 120, cholesterol: 24))
             .environmentObject(NutritionStore())
     }
     .preferredColorScheme(.dark)

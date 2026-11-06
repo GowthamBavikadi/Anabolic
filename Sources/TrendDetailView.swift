@@ -50,7 +50,7 @@ struct CalorieTrendDetailView: View {
                         y: .value("Calories", point.value),
                         width: .ratio(0.55)
                     )
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(HealthRingColors.calories)
                     .cornerRadius(5)
                 }
                 .frame(height: 200)
@@ -139,7 +139,7 @@ struct CalorieTrendDetailView: View {
                 Theme.background
                 VStack {
                     LinearGradient(
-                        colors: [.orange.opacity(0.3), .clear],
+                        colors: [HealthRingColors.calories.opacity(0.35), .clear],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -218,7 +218,7 @@ struct CalorieTrendDetailView: View {
             CumulativeProgressChart(
                 data: store.last7DaysCalories(),
                 limit: limit,
-                color: .orange,
+                color: HealthRingColors.calories,
                 title: "Calorie Intake"
             )
         }
@@ -676,7 +676,7 @@ struct AllTrendsView: View {
                 // Calorie trend
                 trendTile(
                     icon: "flame.fill",
-                    color: .orange,
+                    color: HealthRingColors.calories,
                     title: "Calories",
                     destination: CalorieTrendDetailView()
                         .environmentObject(nutritionStore)

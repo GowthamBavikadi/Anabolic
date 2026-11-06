@@ -10,6 +10,7 @@ struct AddCustomFoodView: View {
     @State private var amount = "100"
     @State private var unit = "g"
     private let units = ["g", "ml", "tbsp", "cup", "piece", "serving"]
+    @State private var logToTodayMeal = false
     @State private var meal: MealType = .breakfast
 
     // Step 2: Macros
@@ -116,16 +117,34 @@ struct AddCustomFoodView: View {
                         }
                     }
 
-                    // Meal
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Meal")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Theme.textSecondary)
-                        Picker("Meal", selection: $meal) {
-                            ForEach(MealType.allCases) { Text($0.rawValue).tag($0) }
+                    // Optional: Log to today's meal (Off by default so saving only adds to Saved Foods)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Toggle(isOn: $logToTodayMeal.animation(.spring(response: 0.28, dampingFraction: 0.85))) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Also log to today's meal")
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(.white)
+                                Text(logToTodayMeal ? "Saves to Saved Foods & logs to \(meal.rawValue)" : "Saves only to Saved Foods")
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
                         }
-                        .pickerStyle(.segmented)
+                        .tint(.purple)
+
+                        if logToTodayMeal {
+                            Picker("Meal", selection: $meal) {
+                                ForEach(MealType.allCases) { Text($0.rawValue).tag($0) }
+                            }
+                            .pickerStyle(.segmented)
+                        }
                     }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                    )
                 }
                 .padding(.horizontal)
 
@@ -198,6 +217,7 @@ struct AddCustomFoodView: View {
             servingAmount: parsedAmount,
             servingUnit: unit,
             meal: meal,
+            loggedHour: Calendar.current.component(.hour, from: Date()),
             saturatedFat: Double(saturatedFat.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
             fiber: Double(fiber.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
             sugar: Double(sugar.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0,
@@ -206,13 +226,16 @@ struct AddCustomFoodView: View {
             isCustom: true
         )
 
-        // Auto-save to favorites
-        if !store.isFavorite(entry.name) {
-            store.toggleFavorite(entry)
-        }
+        // Save directly into Saved Foods (and place at the top of the list)
+        store.saveCustomFoodToCatalog(entry)
 
-        Task {
-            await store.addEntry(entry)
+        if logToTodayMeal {
+            Task {
+                await store.addEntry(entry)
+                dismiss()
+            }
+        } else {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
             dismiss()
         }
     }
