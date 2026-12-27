@@ -1,7 +1,7 @@
 import Foundation
 
 enum SharedData {
-    static let appGroupID = "group.com.gowtham.gym"
+    static let appGroupID = "group.com.gowtham.anabolic"
 
     struct Snapshot: Codable {
         let caloriesConsumed: Double

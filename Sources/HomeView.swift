@@ -1317,7 +1317,7 @@ private struct HomeStatisticsHubView: View {
                     HStack(spacing: 12) {
                         HomeIconBadge(icon: "chart.xyaxis.line", size: 36, iconSize: 15)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("All Gym & Nutrition Trends")
+                            Text("All Workout & Nutrition Trends")
                                 .font(.headline)
                                 .foregroundStyle(Theme.textPrimary)
                             Text("Calories, workouts, volume & hydration")
@@ -1403,7 +1403,7 @@ private struct TrendsHighlightsSection: View {
             } label: {
                 HStack(spacing: 12) {
                     HomeIconBadge(icon: "chart.xyaxis.line", size: 34, iconSize: 14)
-                    Text("Show All Gym Trends")
+                    Text("Show All Trends")
                         .font(.body.weight(.medium))
                         .foregroundStyle(Theme.textPrimary)
                     Spacer()

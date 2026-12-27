@@ -2,9 +2,9 @@ import WidgetKit
 import SwiftUI
 
 @main
-struct GymWidgetBundle: WidgetBundle {
+struct AnabolicWidgetBundle: WidgetBundle {
     var body: some Widget {
-        GymWidget()
+        AnabolicWidget()
     }
 }
 

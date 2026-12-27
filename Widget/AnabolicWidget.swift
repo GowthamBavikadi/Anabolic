@@ -62,7 +62,7 @@ struct Provider: TimelineProvider {
     }
 }
 
-struct GymWidgetEntryView: View {
+struct AnabolicWidgetEntryView: View {
     var entry: Provider.Entry
 
     @Environment(\.widgetFamily) private var family
@@ -210,15 +210,15 @@ struct GymWidgetEntryView: View {
     }
 }
 
-struct GymWidget: Widget {
-    let kind: String = "GymWidget"
+struct AnabolicWidget: Widget {
+    let kind: String = "AnabolicWidget"
 
     var body: some WidgetConfiguration {
         StaticConfiguration(
             kind: kind,
             provider: Provider()
         ) { entry in
-            GymWidgetEntryView(entry: entry)
+            AnabolicWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("Calories Today")
         .description(

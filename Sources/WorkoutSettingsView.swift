@@ -173,7 +173,7 @@ struct WorkoutSettingsView: View {
                 }
 
                 if locationManager.isDeniedOrRestricted {
-                    Text("Location permission is off. Turn it on in iOS Settings → Gym → Location to use Auto-End.")
+                    Text("Location permission is off. Turn it on in iOS Settings → Anabolic → Location to use Auto-End.")
                         .font(.caption)
                         .foregroundStyle(HealthRingColors.calories)
                 } else if locationManager.isReducedAccuracy {

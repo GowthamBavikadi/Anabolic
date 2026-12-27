@@ -704,7 +704,7 @@ struct AllTrendsView: View {
             .padding(.bottom, 40)
         }
         .background(Theme.background)
-        .navigationTitle("All Gym Trends")
+        .navigationTitle("All Trends")
         .navigationBarTitleDisplayMode(.large)
     }
 

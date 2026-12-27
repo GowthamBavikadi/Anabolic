@@ -9,18 +9,17 @@
 /* Begin PBXBuildFile section */
 		079B3B045D6488543040AD0A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5E65F009E0714BB2163313E6 /* Assets.xcassets */; };
 		1E424B8E78255D9CE45097BF /* AddCustomFoodView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3960C58B20EC636A4FCE3AF /* AddCustomFoodView.swift */; };
-		1F02BF8D5AFF76194346D6DC /* GymWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 350DF1DDB89C486027E8A527 /* GymWidgetBundle.swift */; };
+		1F02BF8D5AFF76194346D6DC /* AnabolicWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 350DF1DDB89C486027E8A527 /* AnabolicWidgetBundle.swift */; };
 		32B8B2C12BAE4F457DCDF61B /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14F0C517F4FC93C4B2129326 /* ContentView.swift */; };
 		44ECC156B4602E7979094635 /* BodyMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5201CFB3A13CBEDB1F372C9 /* BodyMapView.swift */; };
 		538114DF74B924D1D65A2B4D /* SharedData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D7511008DC5E8D156BEC225 /* SharedData.swift */; };
-		65391E0A53E664A2362FFD95 /* GymApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADCBF4197701EFD8CB7D55 /* GymApp.swift */; };
+		65391E0A53E664A2362FFD95 /* AnabolicApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADCBF4197701EFD8CB7D55 /* AnabolicApp.swift */; };
 		65D8C88DE2CBF5C3C77245E2 /* WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 333161D180B7B9DDA22DBDCB /* WorkoutView.swift */; };
 		671012AE014B06D105DA1713 /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EB51C4A4D0D4D52ED55B7DC /* CalendarView.swift */; };
-		6DC6715E71109B197D33D91C /* GymWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B348A511B6B5C956D009468D /* GymWidget.swift */; };
+		6DC6715E71109B197D33D91C /* AnabolicWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B348A511B6B5C956D009468D /* AnabolicWidget.swift */; };
 		6EECE82CCDC3A6DC862D3337 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17BB62016C89BC1DF8A19D22 /* HomeView.swift */; };
 		7396D130753B81F3AE6975EC /* SharedData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D7511008DC5E8D156BEC225 /* SharedData.swift */; };
 		8608949DF9464D2121DA445F /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE952E481B055699EE0411A2 /* Models.swift */; };
-		8E94F0DF27890C7D2A33A22C /* AGENT_BRIEF_muscle_logger.md in Resources */ = {isa = PBXBuildFile; fileRef = 50640710646C52B2702C4F45 /* AGENT_BRIEF_muscle_logger.md */; };
 		927516F46DECFDC9F3F87BEF /* AddExerciseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE898D7C4130F73B20FBF39 /* AddExerciseView.swift */; };
 		92C7E661A9660D5FD4C76646 /* FlexibleHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF56348B158AEC59CC489596 /* FlexibleHeader.swift */; };
 		975F83042567835D1CB76621 /* LogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44E56FC0D3905D4A36418C95 /* LogView.swift */; };
@@ -29,7 +28,7 @@
 		AA6E7408359523CDE628B71A /* GlassEffect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A89391969BEF7526E3427A3C /* GlassEffect.swift */; };
 		B50056954915705372F4B380 /* TrendDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EAD984EE26B9022039636DC /* TrendDetailView.swift */; };
 		D76BF66CC4BC62CD8BE075CC /* PersonalRecordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2E8CC261AA56EB343777632 /* PersonalRecordsView.swift */; };
-		DF6E955950F9083C5E175BB6 /* GymWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5C529A2713A4A2E57F61A53F /* GymWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DF6E955950F9083C5E175BB6 /* AnabolicWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5C529A2713A4A2E57F61A53F /* AnabolicWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		DFC9C52BFA3E6A856595312F /* FoodDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1973925C3D918CCB28873D /* FoodDetailView.swift */; };
 		E08F399C9782250403F46EA6 /* ReportsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C493D7435AC82469BC3FA248 /* ReportsView.swift */; };
 		E21979F25809ED4811D4E428 /* WorkoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DF4319CD1213D648869E037 /* WorkoutStore.swift */; };
@@ -45,7 +44,7 @@
 			containerPortal = 320F453A5F77DE9DBAE2A54E /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 19EBEA09DBC840F8039F408F;
-			remoteInfo = GymWidgetExtension;
+			remoteInfo = AnabolicWidgetExtension;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -56,7 +55,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				DF6E955950F9083C5E175BB6 /* GymWidgetExtension.appex in Embed Foundation Extensions */,
+				DF6E955950F9083C5E175BB6 /* AnabolicWidgetExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -69,18 +68,17 @@
 		14F0C517F4FC93C4B2129326 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		17BB62016C89BC1DF8A19D22 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		1DE898D7C4130F73B20FBF39 /* AddExerciseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddExerciseView.swift; sourceTree = "<group>"; };
-		1EE130F0D3BA7377F92B605B /* Gym.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Gym.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1EE130F0D3BA7377F92B605B /* Anabolic.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Anabolic.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2D7511008DC5E8D156BEC225 /* SharedData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedData.swift; sourceTree = "<group>"; };
 		2F51C440411FAC4838AF8D60 /* NutritionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionStore.swift; sourceTree = "<group>"; };
 		333161D180B7B9DDA22DBDCB /* WorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutView.swift; sourceTree = "<group>"; };
-		350DF1DDB89C486027E8A527 /* GymWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymWidgetBundle.swift; sourceTree = "<group>"; };
+		350DF1DDB89C486027E8A527 /* AnabolicWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnabolicWidgetBundle.swift; sourceTree = "<group>"; };
 		3EAD984EE26B9022039636DC /* TrendDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendDetailView.swift; sourceTree = "<group>"; };
 		40A5C1DD591C2C79F428AC93 /* ExerciseLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLogView.swift; sourceTree = "<group>"; };
 		44E56FC0D3905D4A36418C95 /* LogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogView.swift; sourceTree = "<group>"; };
-		50640710646C52B2702C4F45 /* AGENT_BRIEF_muscle_logger.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENT_BRIEF_muscle_logger.md; sourceTree = "<group>"; };
 		5611A5A09154DB459C456529 /* WorkoutSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSettingsView.swift; sourceTree = "<group>"; };
-		5AADCBF4197701EFD8CB7D55 /* GymApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymApp.swift; sourceTree = "<group>"; };
-		5C529A2713A4A2E57F61A53F /* GymWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GymWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5AADCBF4197701EFD8CB7D55 /* AnabolicApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnabolicApp.swift; sourceTree = "<group>"; };
+		5C529A2713A4A2E57F61A53F /* AnabolicWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AnabolicWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E65F009E0714BB2163313E6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		610DF0331602F1DFC8FD3EFC /* GoalSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalSettingsView.swift; sourceTree = "<group>"; };
 		998996BE66A0AABEE8549043 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -88,16 +86,16 @@
 		A89391969BEF7526E3427A3C /* GlassEffect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassEffect.swift; sourceTree = "<group>"; };
 		AEC9CC81E0B8F48CB6877D0E /* FluidButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FluidButtonStyle.swift; sourceTree = "<group>"; };
 		AF56348B158AEC59CC489596 /* FlexibleHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlexibleHeader.swift; sourceTree = "<group>"; };
-		B348A511B6B5C956D009468D /* GymWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymWidget.swift; sourceTree = "<group>"; };
+		B348A511B6B5C956D009468D /* AnabolicWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnabolicWidget.swift; sourceTree = "<group>"; };
 		B3960C58B20EC636A4FCE3AF /* AddCustomFoodView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddCustomFoodView.swift; sourceTree = "<group>"; };
 		C2E8CC261AA56EB343777632 /* PersonalRecordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalRecordsView.swift; sourceTree = "<group>"; };
 		C493D7435AC82469BC3FA248 /* ReportsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportsView.swift; sourceTree = "<group>"; };
 		CB1973925C3D918CCB28873D /* FoodDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodDetailView.swift; sourceTree = "<group>"; };
 		D1AC9301D2AE902F76EF93B1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		D2B9EEDE9FE939F868148561 /* Gym.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Gym.entitlements; sourceTree = "<group>"; };
+		D2B9EEDE9FE939F868148561 /* Anabolic.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Anabolic.entitlements; sourceTree = "<group>"; };
 		D5201CFB3A13CBEDB1F372C9 /* BodyMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyMapView.swift; sourceTree = "<group>"; };
 		DE952E481B055699EE0411A2 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
-		F5719AD4AD0D5FF9871F7524 /* GymWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GymWidget.entitlements; sourceTree = "<group>"; };
+		F5719AD4AD0D5FF9871F7524 /* AnabolicWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AnabolicWidget.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -106,7 +104,6 @@
 			children = (
 				B3960C58B20EC636A4FCE3AF /* AddCustomFoodView.swift */,
 				1DE898D7C4130F73B20FBF39 /* AddExerciseView.swift */,
-				50640710646C52B2702C4F45 /* AGENT_BRIEF_muscle_logger.md */,
 				5E65F009E0714BB2163313E6 /* Assets.xcassets */,
 				D5201CFB3A13CBEDB1F372C9 /* BodyMapView.swift */,
 				9EB51C4A4D0D4D52ED55B7DC /* CalendarView.swift */,
@@ -117,8 +114,8 @@
 				CB1973925C3D918CCB28873D /* FoodDetailView.swift */,
 				A89391969BEF7526E3427A3C /* GlassEffect.swift */,
 				610DF0331602F1DFC8FD3EFC /* GoalSettingsView.swift */,
-				D2B9EEDE9FE939F868148561 /* Gym.entitlements */,
-				5AADCBF4197701EFD8CB7D55 /* GymApp.swift */,
+				D2B9EEDE9FE939F868148561 /* Anabolic.entitlements */,
+				5AADCBF4197701EFD8CB7D55 /* AnabolicApp.swift */,
 				17BB62016C89BC1DF8A19D22 /* HomeView.swift */,
 				D1AC9301D2AE902F76EF93B1 /* Info.plist */,
 				44E56FC0D3905D4A36418C95 /* LogView.swift */,
@@ -138,8 +135,8 @@
 		2BB1338CDDF2CDC9CAEE5F96 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				1EE130F0D3BA7377F92B605B /* Gym.app */,
-				5C529A2713A4A2E57F61A53F /* GymWidgetExtension.appex */,
+				1EE130F0D3BA7377F92B605B /* Anabolic.app */,
+				5C529A2713A4A2E57F61A53F /* AnabolicWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -165,9 +162,9 @@
 		9C48D9842A6763F3503B4770 /* Widget */ = {
 			isa = PBXGroup;
 			children = (
-				F5719AD4AD0D5FF9871F7524 /* GymWidget.entitlements */,
-				B348A511B6B5C956D009468D /* GymWidget.swift */,
-				350DF1DDB89C486027E8A527 /* GymWidgetBundle.swift */,
+				F5719AD4AD0D5FF9871F7524 /* AnabolicWidget.entitlements */,
+				B348A511B6B5C956D009468D /* AnabolicWidget.swift */,
+				350DF1DDB89C486027E8A527 /* AnabolicWidgetBundle.swift */,
 				998996BE66A0AABEE8549043 /* Info.plist */,
 			);
 			path = Widget;
@@ -176,9 +173,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		19EBEA09DBC840F8039F408F /* GymWidgetExtension */ = {
+		19EBEA09DBC840F8039F408F /* AnabolicWidgetExtension */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = AE372437B20EBD22927FFB3E /* Build configuration list for PBXNativeTarget "GymWidgetExtension" */;
+			buildConfigurationList = AE372437B20EBD22927FFB3E /* Build configuration list for PBXNativeTarget "AnabolicWidgetExtension" */;
 			buildPhases = (
 				742263B45A3EAC4EF0B97104 /* Sources */,
 			);
@@ -186,16 +183,16 @@
 			);
 			dependencies = (
 			);
-			name = GymWidgetExtension;
+			name = AnabolicWidgetExtension;
 			packageProductDependencies = (
 			);
-			productName = GymWidgetExtension;
-			productReference = 5C529A2713A4A2E57F61A53F /* GymWidgetExtension.appex */;
+			productName = AnabolicWidgetExtension;
+			productReference = 5C529A2713A4A2E57F61A53F /* AnabolicWidgetExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
-		D9BFA0CFDBFD944C1484D70C /* Gym */ = {
+		D9BFA0CFDBFD944C1484D70C /* Anabolic */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 7C019BBCAF8489FD5850936F /* Build configuration list for PBXNativeTarget "Gym" */;
+			buildConfigurationList = 7C019BBCAF8489FD5850936F /* Build configuration list for PBXNativeTarget "Anabolic" */;
 			buildPhases = (
 				E132CB6E6264374D67B67482 /* Sources */,
 				011BA202E2BC6F03318B59C5 /* Resources */,
@@ -206,11 +203,11 @@
 			dependencies = (
 				F31D9845684597188C9541A1 /* PBXTargetDependency */,
 			);
-			name = Gym;
+			name = Anabolic;
 			packageProductDependencies = (
 			);
-			productName = Gym;
-			productReference = 1EE130F0D3BA7377F92B605B /* Gym.app */;
+			productName = Anabolic;
+			productReference = 1EE130F0D3BA7377F92B605B /* Anabolic.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -222,7 +219,7 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 			};
-			buildConfigurationList = 9A647ADD8FDFE247639047F0 /* Build configuration list for PBXProject "Gym" */;
+			buildConfigurationList = 9A647ADD8FDFE247639047F0 /* Build configuration list for PBXProject "Anabolic" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -236,8 +233,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				D9BFA0CFDBFD944C1484D70C /* Gym */,
-				19EBEA09DBC840F8039F408F /* GymWidgetExtension */,
+				D9BFA0CFDBFD944C1484D70C /* Anabolic */,
+				19EBEA09DBC840F8039F408F /* AnabolicWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -247,7 +244,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8E94F0DF27890C7D2A33A22C /* AGENT_BRIEF_muscle_logger.md in Resources */,
 				079B3B045D6488543040AD0A /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -259,8 +255,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				6DC6715E71109B197D33D91C /* GymWidget.swift in Sources */,
-				1F02BF8D5AFF76194346D6DC /* GymWidgetBundle.swift in Sources */,
+				6DC6715E71109B197D33D91C /* AnabolicWidget.swift in Sources */,
+				1F02BF8D5AFF76194346D6DC /* AnabolicWidgetBundle.swift in Sources */,
 				538114DF74B924D1D65A2B4D /* SharedData.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -280,7 +276,7 @@
 				DFC9C52BFA3E6A856595312F /* FoodDetailView.swift in Sources */,
 				AA6E7408359523CDE628B71A /* GlassEffect.swift in Sources */,
 				EB2B4FBA7617184BADA70182 /* GoalSettingsView.swift in Sources */,
-				65391E0A53E664A2362FFD95 /* GymApp.swift in Sources */,
+				65391E0A53E664A2362FFD95 /* AnabolicApp.swift in Sources */,
 				6EECE82CCDC3A6DC862D3337 /* HomeView.swift in Sources */,
 				975F83042567835D1CB76621 /* LogView.swift in Sources */,
 				8608949DF9464D2121DA445F /* Models.swift in Sources */,
@@ -301,7 +297,7 @@
 /* Begin PBXTargetDependency section */
 		F31D9845684597188C9541A1 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 19EBEA09DBC840F8039F408F /* GymWidgetExtension */;
+			target = 19EBEA09DBC840F8039F408F /* AnabolicWidgetExtension */;
 			targetProxy = CF4B94330ED89CD4C64D9DC9 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -311,7 +307,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = Sources/Gym.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Sources/Anabolic.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 23RTN66BMJ;
@@ -322,7 +318,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.gowtham.gym;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gowtham.anabolic;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -332,7 +328,7 @@
 		154BBA05828EF27B484EFA1F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = Widget/GymWidget.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Widget/AnabolicWidget.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 23RTN66BMJ;
 				INFOPLIST_FILE = Widget/Info.plist;
@@ -343,7 +339,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.gowtham.gym.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gowtham.anabolic.widget;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -471,7 +467,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = Sources/Gym.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Sources/Anabolic.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 23RTN66BMJ;
@@ -482,7 +478,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.gowtham.gym;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gowtham.anabolic;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -492,7 +488,7 @@
 		DC285130FC1049CF0C537738 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = Widget/GymWidget.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Widget/AnabolicWidget.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 23RTN66BMJ;
 				INFOPLIST_FILE = Widget/Info.plist;
@@ -503,7 +499,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.gowtham.gym.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gowtham.anabolic.widget;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -513,7 +509,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		7C019BBCAF8489FD5850936F /* Build configuration list for PBXNativeTarget "Gym" */ = {
+		7C019BBCAF8489FD5850936F /* Build configuration list for PBXNativeTarget "Anabolic" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				804AE43FA6F6D5F97F330059 /* Debug */,
@@ -522,7 +518,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		9A647ADD8FDFE247639047F0 /* Build configuration list for PBXProject "Gym" */ = {
+		9A647ADD8FDFE247639047F0 /* Build configuration list for PBXProject "Anabolic" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				3A78A13FCA0F20535DB695C7 /* Debug */,
@@ -531,7 +527,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		AE372437B20EBD22927FFB3E /* Build configuration list for PBXNativeTarget "GymWidgetExtension" */ = {
+		AE372437B20EBD22927FFB3E /* Build configuration list for PBXNativeTarget "AnabolicWidgetExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				DC285130FC1049CF0C537738 /* Debug */,

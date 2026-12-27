@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 @main
-struct GymApp: App {
+struct AnabolicApp: App {
     let container: ModelContainer
     
     init() {
@@ -17,11 +17,22 @@ struct GymApp: App {
         ])
         
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let storeURL = appSupport.appendingPathComponent("GymData.sqlite")
+        let legacyStoreURL = appSupport.appendingPathComponent("GymData.sqlite")
+        let storeURL = appSupport.appendingPathComponent("AnabolicData.sqlite")
         
-        // Create directory if it doesn't exist
         if !FileManager.default.fileExists(atPath: appSupport.path) {
             try? FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
+        }
+        
+        let fm = FileManager.default
+        if fm.fileExists(atPath: legacyStoreURL.path) && !fm.fileExists(atPath: storeURL.path) {
+            for suffix in ["", "-wal", "-shm"] {
+                let src = appSupport.appendingPathComponent("GymData.sqlite\(suffix)")
+                let dst = appSupport.appendingPathComponent("AnabolicData.sqlite\(suffix)")
+                if fm.fileExists(atPath: src.path) {
+                    try? fm.moveItem(at: src, to: dst)
+                }
+            }
         }
         
         let config = ModelConfiguration(url: storeURL)

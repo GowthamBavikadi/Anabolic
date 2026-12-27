@@ -49,7 +49,7 @@ final class GymLocationManager: NSObject, ObservableObject {
     private static let autoEndEnabledKey = "gymAutoEndSessionEnabled_v1"
     private static let confirmedInsideKey = "gymGeofenceConfirmedInside_v1"
     private static let monitoredGymNameKey = "gymGeofenceMonitoredName_v1"
-    private static let regionIdentifierPrefix = "com.gowtham.gym.exit."
+    private static let regionIdentifierPrefix = "com.gowtham.anabolic.exit."
 
     private static let activeSessionStartKey = "activeWorkoutSessionStartTime"
     private static let recordedSessionsKey = "recordedWorkoutSessionsData"
@@ -239,7 +239,7 @@ final class GymLocationManager: NSObject, ObservableObject {
         content.sound = .default
 
         let request = UNNotificationRequest(
-            identifier: "gym.autoend.\(UUID().uuidString)",
+            identifier: "anabolic.autoend.\(UUID().uuidString)",
             content: content,
             trigger: nil
         )

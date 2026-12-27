@@ -1,8 +1,8 @@
-name: Gym
+name: Anabolic
 options:
   bundleIdPrefix: com.gowtham
 targets:
-  Gym:
+  Anabolic:
     type: application
     platform: iOS
     deploymentTarget: "26.0"
@@ -10,23 +10,26 @@ targets:
     info:
       path: Sources/Info.plist
       properties:
+        CFBundleDisplayName: Anabolic
         UILaunchScreen: {}
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+        NSLocationWhenInUseUsageDescription: Used once when you tap Record Location to save your gym, and to detect when you leave during an active workout session.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Used only during an active workout session with low-power geofencing to automatically end the timer when you leave your gym. Location is not used between workouts.
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.gowtham.gym
-        DEVELOPMENT_TEAM: HFDV4AY9GY
+        PRODUCT_BUNDLE_IDENTIFIER: com.gowtham.anabolic
+        DEVELOPMENT_TEAM: 23RTN66BMJ
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
-        CODE_SIGN_ENTITLEMENTS: Sources/Gym.entitlements
+        CODE_SIGN_ENTITLEMENTS: Sources/Anabolic.entitlements
     dependencies:
-      - target: GymWidgetExtension
+      - target: AnabolicWidgetExtension
         embed: true
 
-  GymWidgetExtension:
+  AnabolicWidgetExtension:
     type: app-extension
     platform: iOS
     deploymentTarget: "26.0"
@@ -34,15 +37,15 @@ targets:
     info:
       path: Widget/Info.plist
       properties:
-        CFBundleDisplayName: Gym Widget
+        CFBundleDisplayName: Anabolic Widget
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.gowtham.gym.widget
-        DEVELOPMENT_TEAM: HFDV4AY9GY
+        PRODUCT_BUNDLE_IDENTIFIER: com.gowtham.anabolic.widget
+        DEVELOPMENT_TEAM: 23RTN66BMJ
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
-        CODE_SIGN_ENTITLEMENTS: Widget/GymWidget.entitlements
+        CODE_SIGN_ENTITLEMENTS: Widget/AnabolicWidget.entitlements
