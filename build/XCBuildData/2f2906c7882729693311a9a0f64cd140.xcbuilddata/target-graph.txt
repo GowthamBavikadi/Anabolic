@@ -1,4 +1,0 @@
-Target dependency graph (2 targets)
-Target 'Gym' in project 'Gym'
-➜ Explicit dependency on target 'GymWidgetExtension' in project 'Gym'
-Target 'GymWidgetExtension' in project 'Gym' (no dependencies)
