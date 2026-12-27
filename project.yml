@@ -1,6 +1,6 @@
 name: Anabolic
 options:
-  bundleIdPrefix: com.gowtham
+  bundleIdPrefix: com.anabolic
 targets:
   Anabolic:
     type: application
@@ -18,12 +18,11 @@ targets:
         NSLocationAlwaysAndWhenInUseUsageDescription: Used only during an active workout session with low-power geofencing to automatically end the timer when you leave your gym. Location is not used between workouts.
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.gowtham.anabolic
-        DEVELOPMENT_TEAM: 23RTN66BMJ
+        PRODUCT_BUNDLE_IDENTIFIER: com.anabolic.app
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.1.0"
+        CURRENT_PROJECT_VERSION: "2"
         CODE_SIGN_ENTITLEMENTS: Sources/Anabolic.entitlements
     dependencies:
       - target: AnabolicWidgetExtension
@@ -42,10 +41,9 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.gowtham.anabolic.widget
-        DEVELOPMENT_TEAM: 23RTN66BMJ
+        PRODUCT_BUNDLE_IDENTIFIER: com.anabolic.app.widget
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.1.0"
+        CURRENT_PROJECT_VERSION: "2"
         CODE_SIGN_ENTITLEMENTS: Widget/AnabolicWidget.entitlements

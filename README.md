@@ -30,7 +30,7 @@ An iOS workout, recovery, and nutrition tracker built with SwiftUI, SwiftData, C
 
 1. Open `Anabolic.xcodeproj` in Xcode.
 2. Select your Apple Developer team under **Signing & Capabilities** for both `Anabolic` and `AnabolicWidgetExtension`.
-3. Update the bundle identifiers and App Group (`group.com.gowtham.anabolic`) if signing with a different team.
+3. Update the bundle identifiers and App Group (`group.com.anabolic.app`) if signing with a different team.
 4. Select the `Anabolic` scheme and run on a simulator or iPhone.
 
 For an unsigned simulator build from the terminal:
