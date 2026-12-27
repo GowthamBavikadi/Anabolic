@@ -11,3 +11,4 @@ Anabolic_Vault/
 *Chat_Log*
 *AGENT_BRIEF*
 *.log
+.build/
