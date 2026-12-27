@@ -62,6 +62,9 @@ final class WorkoutStore: ObservableObject {
         migrateJSONIfNeeded()
         refresh()
         loadSessionState()
+        GymLocationManager.shared.onAutoEndSession = { [weak self] in
+            self?.stopSession()
+        }
     }
 
     // Fallback initializer for previews
@@ -441,6 +444,7 @@ final class WorkoutStore: ObservableObject {
 
     func removeGym(_ name: String) {
         savedGyms.removeAll { $0.caseInsensitiveCompare(name) == .orderedSame }
+        GymLocationManager.shared.removeLocation(for: name)
         if activeGymName.caseInsensitiveCompare(name) == .orderedSame {
             activeGymName = savedGyms.first ?? ""
         }
@@ -700,6 +704,7 @@ final class WorkoutStore: ObservableObject {
         sessionStartTime = now
         isSessionActive = true
         UserDefaults.standard.set(now.timeIntervalSince1970, forKey: activeSessionStartKey)
+        GymLocationManager.shared.startExitMonitoringIfNeeded(for: activeGymName)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }
 
@@ -713,6 +718,7 @@ final class WorkoutStore: ObservableObject {
         isSessionActive = false
         sessionStartTime = nil
         UserDefaults.standard.removeObject(forKey: activeSessionStartKey)
+        GymLocationManager.shared.stopMonitoring()
         saveRecordedSessions()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         return session
@@ -722,6 +728,7 @@ final class WorkoutStore: ObservableObject {
         isSessionActive = false
         sessionStartTime = nil
         UserDefaults.standard.removeObject(forKey: activeSessionStartKey)
+        GymLocationManager.shared.stopMonitoring()
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 

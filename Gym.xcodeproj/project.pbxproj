@@ -33,6 +33,7 @@
 		DFC9C52BFA3E6A856595312F /* FoodDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1973925C3D918CCB28873D /* FoodDetailView.swift */; };
 		E08F399C9782250403F46EA6 /* ReportsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C493D7435AC82469BC3FA248 /* ReportsView.swift */; };
 		E21979F25809ED4811D4E428 /* WorkoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DF4319CD1213D648869E037 /* WorkoutStore.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* GymLocationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A3B4C5 /* GymLocationManager.swift */; };
 		EB2B4FBA7617184BADA70182 /* GoalSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 610DF0331602F1DFC8FD3EFC /* GoalSettingsView.swift */; };
 		F2602F4EAA8F157B5C2A6880 /* ExerciseLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40A5C1DD591C2C79F428AC93 /* ExerciseLogView.swift */; };
 		F37E818FF5D1BA60FC5CCF7E /* NutritionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F51C440411FAC4838AF8D60 /* NutritionStore.swift */; };
@@ -64,6 +65,7 @@
 
 /* Begin PBXFileReference section */
 		0DF4319CD1213D648869E037 /* WorkoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutStore.swift; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A3B4C5 /* GymLocationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymLocationManager.swift; sourceTree = "<group>"; };
 		14F0C517F4FC93C4B2129326 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		17BB62016C89BC1DF8A19D22 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		1DE898D7C4130F73B20FBF39 /* AddExerciseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddExerciseView.swift; sourceTree = "<group>"; };
@@ -127,6 +129,7 @@
 				3EAD984EE26B9022039636DC /* TrendDetailView.swift */,
 				5611A5A09154DB459C456529 /* WorkoutSettingsView.swift */,
 				0DF4319CD1213D648869E037 /* WorkoutStore.swift */,
+				1A2B3C4D5E6F708192A3B4C5 /* GymLocationManager.swift */,
 				333161D180B7B9DDA22DBDCB /* WorkoutView.swift */,
 			);
 			path = Sources;
@@ -288,6 +291,7 @@
 				B50056954915705372F4B380 /* TrendDetailView.swift in Sources */,
 				9CC57F380FAEB1EBEFB63E80 /* WorkoutSettingsView.swift in Sources */,
 				E21979F25809ED4811D4E428 /* WorkoutStore.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* GymLocationManager.swift in Sources */,
 				65D8C88DE2CBF5C3C77245E2 /* WorkoutView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

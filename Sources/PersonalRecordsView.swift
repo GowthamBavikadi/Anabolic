@@ -17,7 +17,7 @@ struct PersonalRecordsView: View {
                             .opacity(0.5)
                         Text("No Personal Records yet")
                             .font(.headline)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                         Text("Log a workout to set your first PR")
                             .font(.subheadline)
                             .foregroundStyle(Theme.textTertiary)
@@ -61,7 +61,7 @@ private struct PRRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(pr.exerciseName)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                 Text(pr.date.formatted(.dateTime.month(.abbreviated).day().year()))
                     .font(.caption)
@@ -73,7 +73,7 @@ private struct PRRow: View {
             VStack(alignment: .trailing, spacing: 4) {
                 Text("\(Int(pr.bestWeight)) kg × \(pr.reps)")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
 
                 HStack(spacing: 3) {
                     Text("1RM ~")

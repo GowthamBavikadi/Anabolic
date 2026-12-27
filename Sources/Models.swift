@@ -78,19 +78,52 @@ enum HealthRingColors {
     static let waterSecondary    = Color(red: 0.04, green: 0.52, blue: 1.00) // #0A84FF
 }
 
-/// Apple HIG Dark Mode Elevated Surface & Typography Hierarchy
+enum AppAppearance: String, CaseIterable, Identifiable {
+    case dark = "Dark"
+    case light = "Light"
+
+    var id: String { rawValue }
+
+    var colorScheme: ColorScheme {
+        switch self {
+        case .dark: return .dark
+        case .light: return .light
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .dark: return "moon.fill"
+        case .light: return "sun.max.fill"
+        }
+    }
+}
+
 enum Theme {
-    static let background   = Color.black                                    // #000000 systemBackground
-    static let canvasSubtle = Color(red: 0.06, green: 0.06, blue: 0.07)      // #0F0F12
-    static let card         = Color(red: 0.11, green: 0.11, blue: 0.12)      // #1C1C1E secondarySystemGroupedBackground
-    static let cardAlt      = Color(red: 0.17, green: 0.17, blue: 0.18)      // #2C2C2E tertiarySystemGroupedBackground
-    static let pill         = Color(red: 0.23, green: 0.23, blue: 0.24)      // #3A3A3C quaternary interactive surface
-    static let border       = Color.white.opacity(0.08)
-    static let borderStrong = Color.white.opacity(0.14)
-    static let textPrimary  = Color.white
-    static let textSecondary = Color(red: 0.92, green: 0.92, blue: 0.96).opacity(0.62)
-    static let textTertiary  = Color(red: 0.92, green: 0.92, blue: 0.96).opacity(0.34)
-    static let accent        = Color(red: 0.98, green: 0.07, blue: 0.31)
+    private static func dynamic(dark: UIColor, light: UIColor) -> Color {
+        Color(uiColor: UIColor { trait in
+            trait.userInterfaceStyle == .dark ? dark : light
+        })
+    }
+
+    static let background    = dynamic(dark: .black, light: .systemGroupedBackground)
+    static let canvasSubtle  = dynamic(dark: UIColor(red: 0.06, green: 0.06, blue: 0.07, alpha: 1), light: UIColor(red: 0.96, green: 0.96, blue: 0.98, alpha: 1))
+    static let card          = dynamic(dark: UIColor(red: 0.11, green: 0.11, blue: 0.12, alpha: 1), light: .secondarySystemGroupedBackground)
+    static let cardAlt       = dynamic(dark: UIColor(red: 0.17, green: 0.17, blue: 0.18, alpha: 1), light: UIColor(red: 0.93, green: 0.93, blue: 0.95, alpha: 1))
+    static let pill          = dynamic(dark: UIColor(red: 0.23, green: 0.23, blue: 0.24, alpha: 1), light: UIColor(red: 0.89, green: 0.89, blue: 0.92, alpha: 1))
+    static let border        = dynamic(dark: UIColor.white.withAlphaComponent(0.08), light: UIColor.black.withAlphaComponent(0.08))
+    static let borderStrong  = dynamic(dark: UIColor.white.withAlphaComponent(0.14), light: UIColor.black.withAlphaComponent(0.14))
+    static let textPrimary   = dynamic(dark: .white, light: .label)
+    static let textSecondary = dynamic(dark: UIColor(red: 0.92, green: 0.92, blue: 0.96, alpha: 0.62), light: UIColor(red: 0.14, green: 0.14, blue: 0.16, alpha: 0.86))
+    static let textTertiary  = dynamic(dark: UIColor(red: 0.92, green: 0.92, blue: 0.96, alpha: 0.34), light: UIColor(red: 0.18, green: 0.18, blue: 0.21, alpha: 0.64))
+    static let controlFill       = dynamic(dark: UIColor.white.withAlphaComponent(0.12), light: UIColor.black.withAlphaComponent(0.06))
+    static let controlFillSubtle = dynamic(dark: UIColor.white.withAlphaComponent(0.08), light: UIColor.black.withAlphaComponent(0.04))
+    static let controlFillStrong = dynamic(dark: UIColor.white.withAlphaComponent(0.16), light: UIColor.black.withAlphaComponent(0.10))
+    static let badgeTop          = dynamic(dark: UIColor(white: 0.20, alpha: 1), light: UIColor(white: 1.00, alpha: 1))
+    static let badgeBottom       = dynamic(dark: UIColor(white: 0.12, alpha: 1), light: UIColor(white: 0.93, alpha: 1))
+    static let invertedFill      = dynamic(dark: .white, light: UIColor(white: 0.10, alpha: 1))
+    static let invertedText      = dynamic(dark: .black, light: .white)
+    static let accent            = Color(red: 0.98, green: 0.07, blue: 0.31)
 }
 
 /// Subtle Apple Fitness–style top ambient radial + linear backdrop (no hard rectangular cutoff)
@@ -153,7 +186,7 @@ struct DynamicMuscleAuroraBackground: View {
         ZStack {
             Theme.background
 
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
+            TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion)) { timeline in
                 let t = timeline.date.timeIntervalSinceReferenceDate
                 Canvas { context, size in
                     let w = size.width
@@ -1375,6 +1408,63 @@ let foodDatabase: [FoodEntry] = [
         sugar: 82.12,
         sodium: 4,
         cholesterol: 0,
+        isCustom: false
+    ),
+    FoodEntry(
+        name: "Farmlite Oats & Raisins Cookies",
+        brand: "Sunfeast",
+        calories: 42.8,
+        protein: 0.66,
+        carbs: 6.31,
+        fat: 1.79,
+        servingSize: "1 cookie (9g)",
+        servingAmount: 1,
+        servingUnit: "cookie(s)",
+        meal: .snacks,
+        saturatedFat: 0.83,
+        fiber: 0.56,
+        sugar: 2.27,
+        sodium: 26.8,
+        cholesterol: 0,
+        equivalentGrams: 9,
+        isCustom: false
+    ),
+    FoodEntry(
+        name: "Hide & Seek Milano Cookies",
+        brand: "Parle",
+        calories: 52.1,
+        protein: 0.53,
+        carbs: 6.52,
+        fat: 2.66,
+        servingSize: "1 cookie (10g)",
+        servingAmount: 1,
+        servingUnit: "cookie(s)",
+        meal: .snacks,
+        saturatedFat: 1.58,
+        fiber: 0,
+        sugar: 3.17,
+        sodium: 20,
+        cholesterol: 0.4,
+        equivalentGrams: 10,
+        isCustom: false
+    ),
+    FoodEntry(
+        name: "Cocoa Powder (Unsweetened)",
+        brand: "Hershey's",
+        calories: 61.4,
+        protein: 2.94,
+        carbs: 8.7,
+        fat: 1.65,
+        servingSize: "1 tbsp (15g)",
+        servingAmount: 1,
+        servingUnit: "tbsp",
+        meal: .snacks,
+        saturatedFat: 0.98,
+        fiber: 4.95,
+        sugar: 0.27,
+        sodium: 0.6,
+        cholesterol: 0,
+        equivalentGrams: 15,
         isCustom: false
     )
 ]

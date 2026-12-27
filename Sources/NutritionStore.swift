@@ -23,6 +23,10 @@ final class NutritionStore: ObservableObject {
 
     private var modelContext: ModelContext
 
+    private var dailyNutritionCache: [String: DailyNutrition] = [:]
+    private var isHistoryCacheLoaded: Bool = false
+    private var hasLoadedTodayOnce: Bool = false
+
     private let dateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
@@ -167,6 +171,37 @@ final class NutritionStore: ObservableObject {
 
         today = fetchDailyNutrition(for: todayKey)
         yesterday = fetchDailyNutrition(for: yesterdayKey)
+        dailyNutritionCache[todayKey] = today
+        dailyNutritionCache[yesterdayKey] = yesterday
+        hasLoadedTodayOnce = true
+    }
+
+    private func ensureHistoryCacheLoaded() {
+        guard !isHistoryCacheLoaded else { return }
+        isHistoryCacheLoaded = true
+
+        var entriesByDate: [String: [FoodEntry]] = [:]
+        let allEntriesDescriptor = FetchDescriptor<SDFoodEntry>()
+        if let allSDEntries = try? modelContext.fetch(allEntriesDescriptor) {
+            for sd in allSDEntries {
+                entriesByDate[sd.dateString, default: []].append(sd.asStruct)
+            }
+        }
+
+        var waterByDate: [String: Double] = [:]
+        let allWaterDescriptor = FetchDescriptor<SDWaterEntry>()
+        if let allSDWater = try? modelContext.fetch(allWaterDescriptor) {
+            for sd in allSDWater {
+                waterByDate[sd.dateString] = sd.amount
+            }
+        }
+
+        var cache: [String: DailyNutrition] = [:]
+        let allKeys = Set(entriesByDate.keys).union(waterByDate.keys)
+        for key in allKeys {
+            cache[key] = DailyNutrition(entries: entriesByDate[key] ?? [], water: waterByDate[key] ?? 0)
+        }
+        dailyNutritionCache = cache
     }
 
     private func fetchDailyNutrition(for dateStr: String) -> DailyNutrition {
@@ -431,6 +466,7 @@ final class NutritionStore: ObservableObject {
     }
 
     func loadToday() async {
+        guard !hasLoadedTodayOnce else { return }
         refreshToday()
     }
 
@@ -440,8 +476,9 @@ final class NutritionStore: ObservableObject {
     }
 
     func dailyNutrition(for date: Date) -> DailyNutrition {
+        ensureHistoryCacheLoaded()
         let dateStr = dateString(date)
-        return fetchDailyNutrition(for: dateStr)
+        return dailyNutritionCache[dateStr] ?? DailyNutrition(entries: [], water: 0)
     }
 
     func stats(for date: Date) -> DayStats {

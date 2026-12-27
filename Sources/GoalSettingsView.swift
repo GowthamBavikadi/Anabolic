@@ -20,7 +20,7 @@ struct GoalSettingsView: View {
                     TextField("2700", text: $calorieText)
                         .keyboardType(.numberPad)
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                     Text("kcal").foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -33,7 +33,7 @@ struct GoalSettingsView: View {
                     TextField("e.g. 75", text: $weightText)
                         .keyboardType(.numberPad)
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                     Text("kg").foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -82,7 +82,7 @@ struct GoalSettingsView: View {
                     TextField("3000", text: $waterText)
                         .keyboardType(.numberPad)
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                     Text("ml").foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -118,13 +118,13 @@ struct GoalSettingsView: View {
     private func macroField(_ label: String, text: Binding<String>, unit: String, color: Color) -> some View {
         HStack {
             Circle().fill(color).frame(width: 8, height: 8)
-            Text(label).foregroundStyle(.white)
+            Text(label).foregroundStyle(Theme.textPrimary)
             Spacer()
             TextField("0", text: text)
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.trailing)
                 .font(.headline)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
                 .frame(width: 70)
             Text(unit).foregroundStyle(Theme.textSecondary).font(.caption)
         }

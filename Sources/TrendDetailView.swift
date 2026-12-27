@@ -29,7 +29,7 @@ struct CalorieTrendDetailView: View {
                     HStack(alignment: .lastTextBaseline, spacing: 6) {
                         Text("\(Int(avg))")
                             .font(.system(size: 34, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                         Text("kcal")
                             .font(.subheadline)
                             .foregroundStyle(Theme.textSecondary)
@@ -58,7 +58,7 @@ struct CalorieTrendDetailView: View {
                 .chartYAxis {
                     AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                            .foregroundStyle(Color.white.opacity(0.08))
+                            .foregroundStyle(Theme.border)
                         AxisValueLabel()
                             .font(.system(size: 10, design: .rounded))
                             .foregroundStyle(Theme.textTertiary)
@@ -98,7 +98,7 @@ struct CalorieTrendDetailView: View {
                                             HStack(alignment: .lastTextBaseline, spacing: 4) {
                                                 Text("\(Int(point.value))")
                                                     .font(.system(size: 20, weight: .bold, design: .rounded))
-                                                    .foregroundStyle(.white)
+                                                    .foregroundStyle(Theme.textPrimary)
                                                 Text("kcal")
                                                     .font(.system(size: 14))
                                                     .foregroundStyle(Theme.textSecondary)
@@ -163,12 +163,12 @@ struct CalorieTrendDetailView: View {
                 } label: {
                     Text(period.rawValue)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(selectedPeriod == period ? .white : Theme.textTertiary)
+                        .foregroundStyle(selectedPeriod == period ? Theme.textPrimary : Theme.textTertiary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(
                             selectedPeriod == period
-                                ? Color.white.opacity(0.12)
+                                ? Theme.controlFill
                                 : Color.clear,
                             in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                         )
@@ -180,7 +180,7 @@ struct CalorieTrendDetailView: View {
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                .strokeBorder(Theme.border, lineWidth: 1)
         )
     }
 
@@ -200,19 +200,19 @@ struct CalorieTrendDetailView: View {
             } else {
                 Text("Unavailable")
                     .font(.subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
             }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
-        .background(Color(white: 0.1), in: Capsule())
+        .background(Theme.card, in: Capsule())
     }
 
     private var highlightsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Highlights")
                 .font(.title3.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
 
             let limit = store.goal.calories * 7 // 7-day limit
             CumulativeProgressChart(
@@ -249,7 +249,7 @@ struct WaterTrendDetailView: View {
                     HStack(alignment: .lastTextBaseline, spacing: 6) {
                         Text("\(Int(avg))")
                             .font(.system(size: 34, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                         Text("ml")
                             .font(.subheadline)
                             .foregroundStyle(Theme.textSecondary)
@@ -277,7 +277,7 @@ struct WaterTrendDetailView: View {
                 .chartYAxis {
                     AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                            .foregroundStyle(Color.white.opacity(0.08))
+                            .foregroundStyle(Theme.border)
                         AxisValueLabel()
                             .font(.system(size: 10, design: .rounded))
                             .foregroundStyle(Theme.textTertiary)
@@ -317,7 +317,7 @@ struct WaterTrendDetailView: View {
                                             HStack(alignment: .lastTextBaseline, spacing: 4) {
                                                 Text("\(Int(point.value))")
                                                     .font(.system(size: 20, weight: .bold, design: .rounded))
-                                                    .foregroundStyle(.white)
+                                                    .foregroundStyle(Theme.textPrimary)
                                                 Text("ml")
                                                     .font(.system(size: 14))
                                                     .foregroundStyle(Theme.textSecondary)
@@ -380,12 +380,12 @@ struct WaterTrendDetailView: View {
                 } label: {
                     Text(period.rawValue)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(selectedPeriod == period ? .white : Theme.textTertiary)
+                        .foregroundStyle(selectedPeriod == period ? Theme.textPrimary : Theme.textTertiary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(
                             selectedPeriod == period
-                                ? Color.white.opacity(0.12)
+                                ? Theme.controlFill
                                 : Color.clear,
                             in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                         )
@@ -397,7 +397,7 @@ struct WaterTrendDetailView: View {
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                .strokeBorder(Theme.border, lineWidth: 1)
         )
     }
 
@@ -417,19 +417,19 @@ struct WaterTrendDetailView: View {
             } else {
                 Text("Unavailable")
                     .font(.subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
             }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
-        .background(Color(white: 0.1), in: Capsule())
+        .background(Theme.card, in: Capsule())
     }
 
     private var highlightsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Highlights")
                 .font(.title3.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
 
             let limit = store.goal.water * 7 // 7-day limit
             CumulativeProgressChart(
@@ -466,7 +466,7 @@ struct ExerciseTrendDetailView: View {
                     HStack(alignment: .lastTextBaseline, spacing: 6) {
                         Text(String(format: "%.1f", avgMonthly))
                             .font(.system(size: 34, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                         Text("sessions")
                             .font(.subheadline)
                             .foregroundStyle(Theme.textSecondary)
@@ -494,7 +494,7 @@ struct ExerciseTrendDetailView: View {
                 .chartYAxis {
                     AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                            .foregroundStyle(Color.white.opacity(0.08))
+                            .foregroundStyle(Theme.border)
                         AxisValueLabel()
                             .font(.system(size: 10, design: .rounded))
                             .foregroundStyle(Theme.textTertiary)
@@ -534,7 +534,7 @@ struct ExerciseTrendDetailView: View {
                                             HStack(alignment: .lastTextBaseline, spacing: 4) {
                                                 Text("\(Int(point.value))")
                                                     .font(.system(size: 20, weight: .bold, design: .rounded))
-                                                    .foregroundStyle(.white)
+                                                    .foregroundStyle(Theme.textPrimary)
                                                 Text("sessions")
                                                     .font(.system(size: 14))
                                                     .foregroundStyle(Theme.textSecondary)
@@ -597,12 +597,12 @@ struct ExerciseTrendDetailView: View {
                 } label: {
                     Text(period.rawValue)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(selectedPeriod == period ? .white : Theme.textTertiary)
+                        .foregroundStyle(selectedPeriod == period ? Theme.textPrimary : Theme.textTertiary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(
                             selectedPeriod == period
-                                ? Color.white.opacity(0.12)
+                                ? Theme.controlFill
                                 : Color.clear,
                             in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                         )
@@ -614,7 +614,7 @@ struct ExerciseTrendDetailView: View {
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                .strokeBorder(Theme.border, lineWidth: 1)
         )
     }
 
@@ -634,19 +634,19 @@ struct ExerciseTrendDetailView: View {
             } else {
                 Text("Unavailable")
                     .font(.subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
             }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
-        .background(Color(white: 0.1), in: Capsule())
+        .background(Theme.card, in: Capsule())
     }
 
     private var highlightsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Highlights")
                 .font(.title3.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
 
             let limit = 7.0 // Assume 1 session/day limit for the week
             CumulativeProgressChart(
@@ -786,7 +786,7 @@ struct CumulativeProgressChart: View {
                 // Limit Line
                 RuleMark(y: .value("Limit", limit))
                     .lineStyle(StrokeStyle(lineWidth: 1))
-                    .foregroundStyle(Color.white.opacity(0.3))
+                    .foregroundStyle(Theme.textTertiary)
                     .annotation(position: .trailing, alignment: .leading) {
                         Text("100%")
                             .font(.caption.weight(.bold))

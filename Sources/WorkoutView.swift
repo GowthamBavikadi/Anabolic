@@ -136,16 +136,19 @@ private struct HeaderRow: View {
                 NavigationLink {
                     PersonalRecordsView()
                 } label: {
-                    Image(systemName: "trophy.fill")
-                        .font(.title2)
-                        .foregroundStyle(.blue)
+                    Image("trophy_icon")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundStyle(Theme.textPrimary)
+                        .frame(width: 24, height: 24)
                         .padding(8)
                 }
             }
             Text("Workout Categories")
                 .font(.system(size: 34, weight: .bold, design: .rounded))
                 .tracking(-0.5)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
         }
         .padding(.horizontal)
         .padding(.top, 8)
@@ -193,7 +196,7 @@ private struct SearchResultsSection: View {
                         Image(systemName: "plus.circle.fill").foregroundStyle(HealthRingColors.protein)
                         Text(query.isEmpty ? "Add new exercise" : "Add \"\(query)\" as new exercise")
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                         Spacer()
                     }
                 }
@@ -221,7 +224,7 @@ private struct ExerciseRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(exercise.name)
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                     Text(exercise.bodyPart)
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)

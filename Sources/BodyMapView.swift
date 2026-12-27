@@ -208,12 +208,12 @@ struct BodyMapView: View {
         return HStack(spacing: 10) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Theme.textPrimary.opacity(0.85))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Workout Logged • \(session.formattedDuration)")
                     .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
                 Text("\(trainedCount) muscle group\(trainedCount == 1 ? "" : "s") trained today")
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.textSecondary)
@@ -239,7 +239,7 @@ struct BodyMapView: View {
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                .strokeBorder(Theme.borderStrong, lineWidth: 1)
         )
     }
 
@@ -253,7 +253,7 @@ struct BodyMapView: View {
                         .tracking(1.2)
                     Text("Muscle Map")
                         .font(.system(size: 30, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                 }
 
                 Spacer()
@@ -261,9 +261,12 @@ struct BodyMapView: View {
                 NavigationLink {
                     PersonalRecordsView()
                 } label: {
-                    Image(systemName: "trophy.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color(red: 0.82, green: 0.62, blue: 0.24))
+                    Image("trophy_icon")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundStyle(Theme.textPrimary)
+                        .frame(width: 19, height: 19)
                         .frame(width: 36, height: 36)
                         .background(Theme.cardAlt, in: Circle())
                         .overlay(Circle().strokeBorder(Theme.border, lineWidth: 1))
@@ -274,7 +277,7 @@ struct BodyMapView: View {
                 } label: {
                     Image(systemName: "slider.horizontal.3")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                         .frame(width: 36, height: 36)
                         .background(Theme.cardAlt, in: Circle())
                         .overlay(Circle().strokeBorder(Theme.border, lineWidth: 1))
@@ -306,7 +309,7 @@ struct BodyMapView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(exercise.name)
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Theme.textPrimary)
                                 HStack(spacing: 6) {
                                     Text(muscle.rawValue)
                                         .font(.caption)
@@ -513,6 +516,7 @@ enum AnatomyCoordinates {
 // MARK: - Reusable Anatomy Figure Canvas (Used by Both Full Map & Mini-Map)
 
 struct AnatomyFigureCanvas: View {
+    @Environment(\.colorScheme) private var colorScheme
     let angle: AnatomyViewAngle
     let selectedMuscle: MuscleGroup?
     let recoveryMap: [MuscleGroup: MuscleRecoverySnapshot]
@@ -529,6 +533,7 @@ struct AnatomyFigureCanvas: View {
     }
 
     var body: some View {
+        let isLight = colorScheme == .light
         let baseImage = Image(imageName)
             .resizable()
             .scaledToFit()
@@ -544,14 +549,23 @@ struct AnatomyFigureCanvas: View {
                     ZStack {
                         // LAYER 1: Visible anatomical linework + multi-day muscle recovery heatmap clipped to silhouette
                         ZStack {
-                            // Visible muscle striations, ribs & contours
-                            Image(imageName)
-                                .resizable()
-                                .scaledToFit()
-                                .contrast(1.3)
-                                .saturation(0.0)
-                                .opacity(0.48)
-                                .blendMode(.screen)
+                            if isLight {
+                                Color(red: 0.20, green: 0.22, blue: 0.26)
+                                Image(imageName)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .saturation(0.0)
+                                    .contrast(1.38)
+                                    .brightness(-0.10)
+                            } else {
+                                Image(imageName)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .contrast(1.3)
+                                    .saturation(0.0)
+                                    .opacity(0.55)
+                                    .blendMode(.screen)
+                            }
 
                             // Subtle split-bucket outline highlight when user filters by Upper / Lower
                             if let splitSet = highlightedSplitMuscles {
@@ -560,10 +574,10 @@ struct AnatomyFigureCanvas: View {
                                        (recoveryMap[splitMuscle]?.stage ?? .rested) == .rested {
                                         ForEach(0..<regions.count, id: \.self) { idx in
                                             MuscleRegionShape(points: regions[idx], smooth: true)
-                                                .fill(Color.white.opacity(0.08))
+                                                .fill(isLight ? Color.black.opacity(0.07) : Color.white.opacity(0.08))
                                                 .overlay(
                                                     MuscleRegionShape(points: regions[idx], smooth: true)
-                                                        .stroke(Color.white.opacity(0.20), lineWidth: isMini ? 0.5 : 0.8)
+                                                        .stroke(isLight ? Color.black.opacity(0.22) : Color.white.opacity(0.20), lineWidth: isMini ? 0.5 : 0.8)
                                                 )
                                         }
                                     }
@@ -585,24 +599,12 @@ struct AnatomyFigureCanvas: View {
                                                         endPoint: .bottomTrailing
                                                     )
                                                 )
-                                                .blur(radius: isMini ? 1.5 : 2.5)
-                                                .opacity(snapshot.stage.bodyMapOpacity)
+                                                .opacity(isLight ? min(snapshot.stage.bodyMapOpacity + 0.16, 0.90) : snapshot.stage.bodyMapOpacity)
 
                                             if snapshot.stage == .exhausted || snapshot.stage == .recovering {
                                                 MuscleRegionShape(points: regions[idx], smooth: true)
-                                                    .fill(
-                                                        LinearGradient(
-                                                            colors: snapshot.stage.bodyMapGradient,
-                                                            startPoint: .top,
-                                                            endPoint: .bottom
-                                                        )
-                                                    )
-                                                    .opacity(snapshot.stage == .exhausted ? 0.30 : 0.18)
-                                                    .blendMode(.plusLighter)
-
-                                                MuscleRegionShape(points: regions[idx], smooth: true)
                                                     .stroke(
-                                                        snapshot.stage.badgeColor.opacity(snapshot.stage == .exhausted ? 0.42 : 0.26),
+                                                        snapshot.stage.badgeColor.opacity(snapshot.stage == .exhausted ? 0.55 : 0.36),
                                                         lineWidth: isMini ? 0.5 : 0.9
                                                     )
                                             }
@@ -624,22 +626,10 @@ struct AnatomyFigureCanvas: View {
                                                     endPoint: .bottomTrailing
                                                 )
                                             )
-                                            .blur(radius: isMini ? 2 : 3.5)
-                                            .opacity(0.72)
+                                            .opacity(isLight ? 0.82 : 0.72)
 
                                         MuscleRegionShape(points: musclePolygons[idx], smooth: true)
-                                            .fill(
-                                                LinearGradient(
-                                                    colors: muscle.tileGradient,
-                                                    startPoint: .top,
-                                                    endPoint: .bottom
-                                                )
-                                            )
-                                            .opacity(0.38)
-                                            .blendMode(.plusLighter)
-
-                                        MuscleRegionShape(points: musclePolygons[idx], smooth: true)
-                                            .stroke(Color.white.opacity(0.45), lineWidth: isMini ? 0.7 : 1.1)
+                                            .stroke(isLight ? Color.black.opacity(0.35) : Color.white.opacity(0.45), lineWidth: isMini ? 0.7 : 1.1)
                                     }
                                 }
                             }
@@ -770,19 +760,19 @@ struct FullBodyMapCanvas: View {
                         if let readiness {
                             Text("\(readiness)%")
                                 .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                .foregroundStyle(isSelected ? .white.opacity(0.85) : Theme.textTertiary)
+                                .foregroundStyle(isSelected ? Theme.invertedText.opacity(0.85) : Theme.textTertiary)
                         }
                     }
-                    .foregroundStyle(isSelected ? .white : Theme.textSecondary)
+                    .foregroundStyle(isSelected ? Theme.invertedText : Theme.textSecondary)
                     .padding(.horizontal, 11)
                     .padding(.vertical, 6)
                     .background(
-                        isSelected ? Color.white.opacity(0.18) : Theme.cardAlt,
+                        isSelected ? Theme.invertedFill : Theme.cardAlt,
                         in: Capsule()
                     )
                     .overlay(
                         Capsule().strokeBorder(
-                            isSelected ? Color.white.opacity(0.32) : Theme.border,
+                            isSelected ? Theme.invertedFill : Theme.border,
                             lineWidth: 0.8
                         )
                     )
@@ -892,7 +882,7 @@ struct MiniBodySwitcher: View {
                             topTrailingRadius: 14,
                             style: .continuous
                         )
-                        .fill(Color(red: 0.22, green: 0.22, blue: 0.24).opacity(0.92))
+                        .fill(Theme.card.opacity(0.94))
                         .overlay(
                             UnevenRoundedRectangle(
                                 topLeadingRadius: 0,
@@ -901,12 +891,12 @@ struct MiniBodySwitcher: View {
                                 topTrailingRadius: 14,
                                 style: .continuous
                             )
-                            .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
+                            .strokeBorder(Theme.borderStrong, lineWidth: 0.8)
                         )
 
                         Image(systemName: "chevron.right")
                             .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.88))
+                            .foregroundStyle(Theme.textPrimary.opacity(0.88))
                     }
                     .frame(width: 28, height: 92)
                     .shadow(color: .black.opacity(0.45), radius: 8, x: 2, y: 4)
@@ -943,7 +933,7 @@ struct MiniBodySwitcher: View {
                                 Text(angle == .front ? "Ant" : "Post")
                                     .font(.system(size: 8, weight: .bold, design: .rounded))
                             }
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
                             .background(Theme.pill, in: Capsule())
@@ -1031,7 +1021,7 @@ struct CapsuleSearchBar: View {
                 .foregroundStyle(Theme.textSecondary)
                 .font(.system(size: 16, weight: .medium))
             TextField(placeholder, text: $text)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
                 .font(.subheadline)
             if !text.isEmpty {
                 Button { text = "" } label: {
@@ -1047,7 +1037,7 @@ struct CapsuleSearchBar: View {
         .clipShape(Capsule(style: .continuous))
         .overlay(
             Capsule(style: .continuous)
-                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
+                .strokeBorder(Theme.borderStrong, lineWidth: 1)
         )
         .padding(.horizontal, 20)
     }
@@ -1115,7 +1105,7 @@ struct MuscleExerciseListView: View {
                                 Text("Full Body")
                                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                             }
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
                             .background(.ultraThinMaterial, in: Capsule())
@@ -1134,7 +1124,7 @@ struct MuscleExerciseListView: View {
                             .foregroundStyle(snap.stage.badgeColor)
                         Text(snap.statusSummary)
                             .font(.system(size: 11, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .lineLimit(1)
                     }
                     .padding(.horizontal, 10)
@@ -1156,11 +1146,11 @@ struct MuscleExerciseListView: View {
                     } label: {
                         Text(isEditingVariations ? "Done" : "Edit")
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(isEditingVariations ? .black : .white)
+                            .foregroundStyle(isEditingVariations ? Theme.invertedText : Theme.textPrimary)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                             .background(
-                                isEditingVariations ? AnyShapeStyle(Color.white) : AnyShapeStyle(.ultraThinMaterial),
+                                isEditingVariations ? AnyShapeStyle(Theme.invertedFill) : AnyShapeStyle(.ultraThinMaterial),
                                 in: Capsule()
                             )
                             .overlay(Capsule().strokeBorder(Theme.borderStrong, lineWidth: 1))
@@ -1185,7 +1175,7 @@ struct MuscleExerciseListView: View {
                             .tracking(1.1)
                         Text(activeMuscle.rawValue)
                             .font(.system(size: 32, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                     }
                     Spacer()
                 }
@@ -1227,7 +1217,7 @@ struct MuscleExerciseListView: View {
                                 .overlay(
                                     Capsule()
                                         .strokeBorder(
-                                            isSelected ? Color.white.opacity(0.32) : Color.white.opacity(0.10),
+                                            isSelected ? Color.white.opacity(0.32) : Theme.borderStrong,
                                             lineWidth: 0.8
                                         )
                                 )
@@ -1305,17 +1295,17 @@ struct MuscleExerciseListView: View {
 
                                 if index < exercises.count - 1 {
                                     Divider()
-                                        .background(Color.white.opacity(0.08))
+                                        .background(Theme.border)
                                         .padding(.leading, 64)
                                 }
                             }
                         }
                     }
-                    .background(Theme.card.opacity(0.88))
+                    .background(Theme.card.opacity(0.94))
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                            .strokeBorder(Theme.borderStrong, lineWidth: 1)
                     )
                     .padding(.horizontal, 20)
 
@@ -1330,7 +1320,7 @@ struct MuscleExerciseListView: View {
 
                             TextField("New \(activeMuscle.rawValue) exercise name...", text: $newVariationName)
                                 .font(.body)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                                 .submitLabel(.done)
                                 .onSubmit { saveInlineVariation() }
 
@@ -1377,12 +1367,12 @@ struct MuscleExerciseListView: View {
                                     .background(accentColor.opacity(0.15), in: Circle())
                                 Text("Add \(activeMuscle.rawValue) Variation Inline")
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Theme.textPrimary)
                                 Spacer()
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 12)
-                            .background(Theme.card.opacity(0.88), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .background(Theme.card.opacity(0.94), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                                     .strokeBorder(accentColor.opacity(0.24), lineWidth: 1)
@@ -1448,7 +1438,7 @@ private struct ExerciseVariationRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercise.name)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                 if let top = previousTop {
                     Text("Best: \(Int(top.weight))kg × \(top.reps) • \(sessionCount) session\(sessionCount == 1 ? "" : "s")")
@@ -1474,10 +1464,10 @@ private struct ExerciseVariationRow: View {
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                     }
                 }
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(Theme.textPrimary.opacity(0.9))
                 .padding(.horizontal, 9)
                 .padding(.vertical, 5)
-                .background(Color.white.opacity(0.14), in: Capsule())
+                .background(Theme.controlFill, in: Capsule())
             } else {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))

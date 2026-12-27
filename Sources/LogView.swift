@@ -9,9 +9,14 @@ struct SheetSlot: Identifiable {
 
 struct LogView: View {
     @EnvironmentObject var store: NutritionStore
+    @Binding var pendingMealToAdd: MealType?
     @State private var query = ""
     @State private var activeSheetSlot: SheetSlot? = nil
     @State private var editingFood: FoodEntry? = nil
+
+    init(pendingMealToAdd: Binding<MealType?> = .constant(nil)) {
+        _pendingMealToAdd = pendingMealToAdd
+    }
 
     private var allSavedFoods: [FoodEntry] {
         var items = store.favorites.map { fav in
@@ -84,14 +89,15 @@ struct LogView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
 
                     // MARK: - Header
                     HStack(alignment: .center, spacing: 10) {
                         Text("TODAY")
                             .font(.system(size: 28, weight: .black, design: .default))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .tracking(1)
 
                         Spacer()
@@ -106,11 +112,11 @@ struct LogView: View {
                                 Text("One-Time")
                                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                             }
-                            .foregroundStyle(.white.opacity(0.90))
+                            .foregroundStyle(Theme.textPrimary.opacity(0.90))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
-                            .background(Color.white.opacity(0.12), in: Capsule())
-                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+                            .background(Theme.controlFill, in: Capsule())
+                            .overlay(Capsule().strokeBorder(Theme.borderStrong, lineWidth: 1))
                         }
                         .buttonStyle(.plain)
 
@@ -120,9 +126,9 @@ struct LogView: View {
                         } label: {
                             Image(systemName: "plus")
                                 .font(.system(size: 18, weight: .semibold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                                 .frame(width: 36, height: 36)
-                                .background(Color.white.opacity(0.12), in: Circle())
+                                .background(Theme.controlFill, in: Circle())
                         }
                     }
                     .padding(.horizontal)
@@ -156,6 +162,7 @@ struct LogView: View {
                                         }
                                     }
                                 )
+                                .id(meal)
                             }
                         }
                         .padding(.horizontal)
@@ -168,7 +175,7 @@ struct LogView: View {
                                 HStack {
                                     Text("Saved Foods")
                                         .font(.title3.weight(.bold))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.textPrimary)
                                     Spacer()
                                 }
                                 .padding(.horizontal)
@@ -182,7 +189,7 @@ struct LogView: View {
                                                     VStack(alignment: .leading, spacing: 2) {
                                                         Text(foodItem.name)
                                                             .font(.subheadline.weight(.medium))
-                                                            .foregroundStyle(.white)
+                                                            .foregroundStyle(Theme.textPrimary)
                                                             .lineLimit(1)
                                                         HStack(spacing: 4) {
                                                             if let brand = foodItem.brand, !brand.isEmpty {
@@ -226,7 +233,7 @@ struct LogView: View {
                                             } label: {
                                                 Image(systemName: "plus.circle.fill")
                                                     .font(.system(size: 22))
-                                                    .foregroundStyle(.white)
+                                                    .foregroundStyle(Theme.textPrimary)
                                             }
                                             .buttonStyle(.plain)
                                         }
@@ -235,7 +242,7 @@ struct LogView: View {
                                         .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                         .overlay(
                                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                                                .strokeBorder(Theme.border, lineWidth: 1)
                                         )
                                         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 14, style: .continuous))
                                         .contextMenu {
@@ -261,6 +268,13 @@ struct LogView: View {
             }
             .scrollDismissesKeyboard(.immediately)
             .background(Theme.background)
+            .onAppear {
+                handlePendingMealIfNeeded(proxy: proxy)
+            }
+            .onChange(of: pendingMealToAdd) { _, _ in
+                handlePendingMealIfNeeded(proxy: proxy)
+            }
+            }
             .navigationBarHidden(true)
             .navigationDestination(for: FoodEntry.self) { entry in
                 FoodDetailView(entry: entry)
@@ -275,6 +289,20 @@ struct LogView: View {
             .sheet(item: $editingFood) { food in
                 EditFoodSheet(food: food)
             }
+        }
+    }
+
+    private func handlePendingMealIfNeeded(proxy: ScrollViewProxy) {
+        guard let meal = pendingMealToAdd else { return }
+        pendingMealToAdd = nil
+        query = ""
+        store.activeLogMeal = meal
+        store.activeLogHour = meal.defaultHour
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
+                proxy.scrollTo(meal, anchor: .top)
+            }
+            activeSheetSlot = SheetSlot(hour: meal.defaultHour)
         }
     }
 }
@@ -337,7 +365,7 @@ struct OneTimeFoodLogView: View {
 
                     TextField("Food Name (e.g. Pizza, Burger)", text: $foodName)
                         .font(.system(size: 22, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
                         .background(Theme.cardAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -377,7 +405,7 @@ struct OneTimeFoodLogView: View {
                                 Image(systemName: "chevron.up.chevron.down")
                                     .font(.system(size: 10, weight: .semibold))
                             }
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
                             .background(Theme.cardAlt, in: Capsule())
@@ -390,7 +418,7 @@ struct OneTimeFoodLogView: View {
                         } label: {
                             Image(systemName: "minus")
                                 .font(.headline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                                 .frame(width: 42, height: 42)
                                 .background(Theme.cardAlt, in: Circle())
                         }
@@ -400,7 +428,7 @@ struct OneTimeFoodLogView: View {
                             TextField("100", text: $amountString)
                                 .keyboardType(.decimalPad)
                                 .font(.system(size: 30, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                                 .multilineTextAlignment(.center)
                                 .frame(maxWidth: 120)
                                 .onChange(of: amountString) { _, newValue in
@@ -420,7 +448,7 @@ struct OneTimeFoodLogView: View {
                         } label: {
                             Image(systemName: "plus")
                                 .font(.headline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                                 .frame(width: 42, height: 42)
                                 .background(Theme.cardAlt, in: Circle())
                         }
@@ -437,11 +465,11 @@ struct OneTimeFoodLogView: View {
                             } label: {
                                 Text("\(Int(preset))\(selectedUnit)")
                                     .font(.system(size: 12, weight: isSelected ? .bold : .medium, design: .rounded))
-                                    .foregroundStyle(isSelected ? .black : Theme.textSecondary)
+                                    .foregroundStyle(isSelected ? Theme.invertedText : Theme.textSecondary)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 7)
                                     .background(
-                                        isSelected ? Color.white : Theme.cardAlt,
+                                        isSelected ? Theme.invertedFill : Theme.cardAlt,
                                         in: Capsule()
                                     )
                             }
@@ -521,9 +549,9 @@ struct OneTimeFoodLogView: View {
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "plus.circle.fill")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                         Text("Log to \(selectedMeal.rawValue)")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                     }
                     .font(.system(size: 16, weight: .semibold, design: .rounded))
                     .frame(maxWidth: .infinity)
@@ -534,7 +562,7 @@ struct OneTimeFoodLogView: View {
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+                            .strokeBorder(Theme.borderStrong, lineWidth: 1)
                     )
                 }
                 .buttonStyle(.plain)
@@ -657,7 +685,7 @@ private struct OneTimeMacroInputTile: View {
                 .keyboardType(.decimalPad)
                 .focused($isFocused)
                 .font(.system(size: 26, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
                 .onChange(of: text) { _, newValue in
                     if isFocused {
                         onUserEdited(newValue)
@@ -668,7 +696,7 @@ private struct OneTimeMacroInputTile: View {
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(isFocused ? Color.white.opacity(0.28) : Theme.border, lineWidth: 1)
+                .strokeBorder(isFocused ? Theme.textPrimary.opacity(0.28) : Theme.border, lineWidth: 1)
         )
         .contentShape(Rectangle())
         .onTapGesture {
@@ -720,9 +748,9 @@ private struct MacroPill: View {
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(color)
             }
-            Text(label)
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.8))
+                Text(label)
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Theme.textPrimary.opacity(0.8))
         }
     }
 }
@@ -746,13 +774,13 @@ private struct CompactMealLogCard: View {
             HStack(spacing: 10) {
                 Image(systemName: meal.icon)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Theme.textPrimary.opacity(0.85))
                     .frame(width: 28, height: 28)
-                    .background(Color.white.opacity(0.08), in: Circle())
+                    .background(Theme.controlFillSubtle, in: Circle())
 
                 Text(meal.rawValue)
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
 
                 if !entries.isEmpty {
                     Text("\(Int(totalCalories)) cal")
@@ -766,9 +794,9 @@ private struct CompactMealLogCard: View {
                 Button(action: onAdd) {
                     Image(systemName: "plus")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.75))
+                        .foregroundStyle(Theme.textPrimary.opacity(0.75))
                         .frame(width: 26, height: 26)
-                        .background(Color.white.opacity(0.10), in: Circle())
+                        .background(Theme.controlFill, in: Circle())
                 }
                 .buttonStyle(.plain)
             }
@@ -787,7 +815,7 @@ private struct CompactMealLogCard: View {
 
             if !entries.isEmpty && isExpanded {
                 Divider()
-                    .overlay(Color.white.opacity(0.06))
+                    .overlay(Theme.border)
                     .padding(.leading, 52)
 
                 VStack(spacing: 0) {
@@ -798,7 +826,7 @@ private struct CompactMealLogCard: View {
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(entry.name)
                                             .font(.system(size: 13, weight: .medium))
-                                            .foregroundStyle(.white)
+                                            .foregroundStyle(Theme.textPrimary)
                                             .lineLimit(1)
                                         HStack(spacing: 4) {
                                             Text("\(Int(entry.calories)) cal")
@@ -849,7 +877,7 @@ private struct CompactMealLogCard: View {
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 15, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.07), lineWidth: 1)
+                .strokeBorder(Theme.border, lineWidth: 1)
         )
     }
 }
@@ -956,14 +984,14 @@ private struct SearchResultsView: View {
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "plus.circle.fill")
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                             Text("Add \"\(query)\" as custom food")
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                         }
                         .font(.subheadline.weight(.medium))
                         .padding(.horizontal, 16)
                         .padding(.vertical, 12)
-                        .background(Color.white.opacity(0.1), in: Capsule())
+                        .background(Theme.controlFill, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -988,7 +1016,7 @@ private struct SearchFoodRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(entry.name)
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
 
                     // Macro line: cal P F C • brand • weight
@@ -1021,7 +1049,7 @@ private struct SearchFoodRow: View {
             } label: {
                 Image(systemName: "plus.circle")
                     .font(.system(size: 22))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(Theme.textPrimary.opacity(0.6))
             }
             .buttonStyle(.plain)
         }
@@ -1030,7 +1058,7 @@ private struct SearchFoodRow: View {
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.06), lineWidth: 0.5)
+                .strokeBorder(Theme.border, lineWidth: 0.5)
         )
         .sheet(isPresented: $showingQuickLog) {
             QuickLogSheet(entry: entry)
@@ -1088,10 +1116,10 @@ private struct AddFoodToSlotSheet: View {
                     HStack(spacing: 12) {
                         Text(timeLabel)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background(Color.white.opacity(0.12), in: Capsule())
+                            .background(Theme.controlFill, in: Capsule())
 
                         Text("\(Int(store.today.totalCalories)) / \(Int(store.goal.calories))")
                             .font(.subheadline.weight(.medium))
@@ -1185,7 +1213,7 @@ private struct AddFoodToSlotSheet: View {
                         dismiss()
                     } label: {
                         Image(systemName: "xmark")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                     }
                 }
             }
@@ -1204,7 +1232,7 @@ private struct SlotFoodRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.name)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                 HStack(spacing: 4) {
                     Text("\(Int(entry.calories))")
@@ -1228,7 +1256,7 @@ private struct SlotFoodRow: View {
             } label: {
                 Image(systemName: "plus.circle")
                     .font(.system(size: 24))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(Theme.textPrimary.opacity(0.6))
             }
             .buttonStyle(.plain)
         }
@@ -1237,7 +1265,7 @@ private struct SlotFoodRow: View {
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.06), lineWidth: 0.5)
+                .strokeBorder(Theme.border, lineWidth: 0.5)
         )
         .sheet(isPresented: $showingQuickLog) {
             QuickLogSheet(entry: entry, defaultMeal: mealOverride, defaultHour: slotHour)
@@ -1303,7 +1331,7 @@ private struct QuickLogSheet: View {
                 VStack(spacing: 2) {
                     Text(entry.name)
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                     if let brand = entry.brand, !brand.isEmpty {
                         Text(brand)
                             .font(.subheadline)
@@ -1317,7 +1345,7 @@ private struct QuickLogSheet: View {
                     TextField("Amount", text: $amountString)
                         .keyboardType(.decimalPad)
                         .font(.system(size: 32, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 120)
 
@@ -1345,7 +1373,7 @@ private struct QuickLogSheet: View {
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
+                        .strokeBorder(Theme.borderStrong, lineWidth: 1)
                 )
                 .padding(.horizontal, 40)
 
@@ -1434,7 +1462,7 @@ private struct QuickMacro: View {
         VStack(spacing: 4) {
             Text(value)
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
             Text(label)
                 .font(.system(size: 10))
                 .foregroundStyle(Theme.textSecondary)

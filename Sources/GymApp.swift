@@ -26,6 +26,8 @@ struct GymApp: App {
         
         let config = ModelConfiguration(url: storeURL)
         
+        _ = GymLocationManager.shared
+        
         do {
             container = try ModelContainer(for: schema, configurations: config)
         } catch {

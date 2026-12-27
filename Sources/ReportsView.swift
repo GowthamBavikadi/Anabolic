@@ -84,14 +84,14 @@ struct ReportsView: View {
                     HealthBadge(icon: "flame.fill", colors: [HealthRingColors.calories, HealthRingColors.caloriesSecondary], size: 36, iconSize: 15)
                     Text("Calories — Last 7 Days")
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .lastTextBaseline, spacing: 4) {
                         Text("\(Int(avg))")
                             .font(.system(size: 38, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                         Text("kcal avg")
                             .font(.subheadline)
                             .foregroundStyle(Theme.textSecondary)
@@ -119,7 +119,7 @@ struct ReportsView: View {
                 .chartYAxis {
                     AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                            .foregroundStyle(Color.white.opacity(0.1))
+                            .foregroundStyle(Theme.border)
                         AxisValueLabel()
                             .font(.system(size: 10, design: .rounded))
                             .foregroundStyle(Theme.textTertiary)
@@ -142,22 +142,22 @@ struct ReportsView: View {
                         HStack {
                             Text("Day Breakdown — \(selected)")
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                             Spacer()
                         }
                         HStack(spacing: 0) {
                             MacroDetailCell(label: "Calories", value: "\(Int(stats.calories))",
                                            color: HealthRingColors.calories)
                             Divider().frame(height: 28)
-                                .overlay(Color.white.opacity(0.1))
+                                .overlay(Theme.border)
                             MacroDetailCell(label: "Protein", value: "\(Int(stats.protein))g",
                                            color: HealthRingColors.protein)
                             Divider().frame(height: 28)
-                                .overlay(Color.white.opacity(0.1))
+                                .overlay(Theme.border)
                             MacroDetailCell(label: "Carbs",   value: "\(Int(stats.carbs))g",
                                            color: HealthRingColors.carbs)
                             Divider().frame(height: 28)
-                                .overlay(Color.white.opacity(0.1))
+                                .overlay(Theme.border)
                             MacroDetailCell(label: "Fat",     value: "\(Int(stats.fat))g",
                                            color: HealthRingColors.fat)
                         }
@@ -228,7 +228,7 @@ struct ReportsView: View {
                     HStack {
                         Text("Muscle Groups Overview")
                             .font(.headline)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                         Spacer()
                         Text("Tap a card to filter chart")
                             .font(.caption2)
@@ -272,7 +272,7 @@ struct ReportsView: View {
                         HealthBadge(icon: "chart.xyaxis.line", colors: selectedMuscle.tileGradient, size: 36, iconSize: 15)
                         Text("Exercise Trends")
                             .font(.headline)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                         Spacer()
                         Picker("Exercise", selection: $selectedExercise) {
                             ForEach(allExercises, id: \.self) { ex in
@@ -305,7 +305,7 @@ struct ReportsView: View {
                                     HStack(alignment: .lastTextBaseline, spacing: 3) {
                                         Text("\(Int(last.maxWeight))")
                                             .font(.system(size: 22, weight: .bold, design: .rounded))
-                                            .foregroundStyle(.white)
+                                            .foregroundStyle(Theme.textPrimary)
                                         Text("kg")
                                             .font(.caption)
                                             .foregroundStyle(Theme.textSecondary)
@@ -332,7 +332,7 @@ struct ReportsView: View {
                             .chartYAxis {
                                 AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                                        .foregroundStyle(Color.white.opacity(0.1))
+                                        .foregroundStyle(Theme.border)
                                     AxisValueLabel()
                                         .font(.system(size: 9, design: .rounded))
                                         .foregroundStyle(Theme.textTertiary)
@@ -360,7 +360,7 @@ struct ReportsView: View {
                                         HStack(alignment: .lastTextBaseline, spacing: 3) {
                                             Text("\(Int(last.volume))")
                                                 .font(.system(size: 22, weight: .bold, design: .rounded))
-                                                .foregroundStyle(.white)
+                                                .foregroundStyle(Theme.textPrimary)
                                             Text("kg vol")
                                                 .font(.caption)
                                                 .foregroundStyle(Theme.textSecondary)
@@ -394,7 +394,7 @@ struct ReportsView: View {
                                 .chartYAxis {
                                     AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                                            .foregroundStyle(Color.white.opacity(0.1))
+                                            .foregroundStyle(Theme.border)
                                         AxisValueLabel()
                                             .font(.system(size: 9, design: .rounded))
                                             .foregroundStyle(Theme.textTertiary)
@@ -508,7 +508,7 @@ private struct SplitCard: View {
 
             Text(split)
                 .font(.headline)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("Total Volume")
@@ -530,7 +530,7 @@ private struct SplitCard: View {
                     .foregroundStyle(Theme.textSecondary)
                 Text("\(sessionCount)")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
             }
         }
         .padding(16)
@@ -622,7 +622,7 @@ struct SessionSummaryCard: View {
 
                     Text(date.formatted(.dateTime.day().month(.wide).year()))
                         .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                 }
 
                 Spacer()
@@ -643,7 +643,7 @@ struct SessionSummaryCard: View {
                 }
             }
 
-            Divider().background(Color.white.opacity(0.1))
+            Divider().background(Theme.border)
 
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -652,7 +652,7 @@ struct SessionSummaryCard: View {
                         .foregroundStyle(Theme.textTertiary)
                     Text(musclesHit.joined(separator: ", "))
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                 }
 
                 Spacer()
@@ -663,7 +663,7 @@ struct SessionSummaryCard: View {
                         .foregroundStyle(Theme.textTertiary)
                     Text("\(entries.count)")
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                 }
 
                 Spacer()
@@ -674,7 +674,7 @@ struct SessionSummaryCard: View {
                         .foregroundStyle(Theme.textTertiary)
                     Text("\(totalSets)")
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                 }
             }
 
@@ -692,7 +692,7 @@ struct SessionSummaryCard: View {
                         if let best = bestSet {
                             Text("\(Int(best.weight))kg × \(best.reps)")
                                 .font(.system(size: 13, weight: .semibold, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                         } else {
                             Text("\(entry.sets.count) sets")
                                 .font(.system(size: 13))
@@ -702,7 +702,7 @@ struct SessionSummaryCard: View {
                 }
             }
             .padding(12)
-            .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 12))
+            .background(Theme.controlFillSubtle, in: RoundedRectangle(cornerRadius: 12))
         }
         .padding(20)
         .healthCard(radius: 20)

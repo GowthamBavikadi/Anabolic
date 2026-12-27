@@ -69,17 +69,17 @@ struct ExerciseLogView: View {
                                             Text(lastGym)
                                                 .font(.system(size: 10, weight: .semibold, design: .rounded))
                                         }
-                                        .foregroundStyle(.white.opacity(0.85))
+                                        .foregroundStyle(Theme.textPrimary.opacity(0.85))
                                         .padding(.horizontal, 7)
                                         .padding(.vertical, 2)
-                                        .background(Color.white.opacity(0.12), in: Capsule())
+                                        .background(Theme.controlFill, in: Capsule())
                                     }
                                 }
 
                                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                                     Text(formatWeight(previousTop.weight))
                                         .font(.system(size: 34, weight: .bold, design: .rounded))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.textPrimary)
                                     Text("kg")
                                         .font(.system(size: 15, weight: .medium))
                                         .foregroundStyle(Theme.textSecondary)
@@ -88,7 +88,7 @@ struct ExerciseLogView: View {
                                         .foregroundStyle(Theme.textTertiary)
                                     Text("\(previousTop.reps)")
                                         .font(.system(size: 34, weight: .bold, design: .rounded))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.textPrimary)
                                     Text("reps")
                                         .font(.system(size: 15, weight: .medium))
                                         .foregroundStyle(Theme.textSecondary)
@@ -102,11 +102,11 @@ struct ExerciseLogView: View {
                                     Text("\(delta >= 0 ? "+" : "")\(formatWeight(delta)) kg")
                                         .font(.system(size: 13, weight: .bold, design: .rounded))
                                 }
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 8)
                                 .background(
-                                    Color.white.opacity(0.14),
+                                    Theme.controlFill,
                                     in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 )
                             }
@@ -120,7 +120,7 @@ struct ExerciseLogView: View {
                             } label: {
                                 Label("Copy Last", systemImage: "doc.on.doc.fill")
                                     .font(.system(size: 11, weight: .bold, design: .rounded))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Theme.textPrimary)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
                                     .background(Theme.pill, in: Capsule())
@@ -133,10 +133,10 @@ struct ExerciseLogView: View {
                             } label: {
                                 Text("+2.5 kg")
                                     .font(.system(size: 11, weight: .bold, design: .rounded))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Theme.textPrimary)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
-                                    .background(Color.white.opacity(0.14), in: Capsule())
+                                    .background(Theme.controlFill, in: Capsule())
                             }
                             .buttonStyle(.plain)
 
@@ -191,7 +191,7 @@ struct ExerciseLogView: View {
                         if !selectedGym.isEmpty {
                             Text(selectedGym)
                                 .font(.system(size: 12, weight: .semibold, design: .rounded))
-                                .foregroundStyle(.white.opacity(0.85))
+                                .foregroundStyle(Theme.textPrimary.opacity(0.85))
                         }
                     }
                     .padding(.horizontal)
@@ -217,16 +217,16 @@ struct ExerciseLogView: View {
                                         Text(gym)
                                             .font(.system(size: 12, weight: isSelected ? .bold : .medium, design: .rounded))
                                     }
-                                    .foregroundStyle(isSelected ? .black : .white)
+                                    .foregroundStyle(isSelected ? Theme.invertedText : Theme.textPrimary)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 8)
                                     .background(
-                                        isSelected ? Color.white : Theme.card.opacity(0.90),
+                                        isSelected ? Theme.invertedFill : Theme.card.opacity(0.94),
                                         in: Capsule()
                                     )
                                     .overlay(
                                         Capsule().strokeBorder(
-                                            isSelected ? Color.white : Theme.borderStrong,
+                                            isSelected ? Theme.invertedFill : Theme.borderStrong,
                                             lineWidth: 1
                                         )
                                     )
@@ -275,13 +275,13 @@ struct ExerciseLogView: View {
                         HStack(spacing: 10) {
                             Image(systemName: "dumbbell.fill")
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.white.opacity(0.75))
+                                .foregroundStyle(Theme.textPrimary.opacity(0.75))
                                 .frame(width: 30, height: 30)
-                                .background(Color.white.opacity(0.10), in: Circle())
+                                .background(Theme.controlFill, in: Circle())
 
                             TextField("Gym name (e.g. Cult.fit, Gold's Gym)...", text: $newGymName)
                                 .font(.subheadline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                                 .submitLabel(.done)
                                 .onSubmit { saveNewGymInline() }
 
@@ -290,20 +290,20 @@ struct ExerciseLogView: View {
                             } label: {
                                 Text("Add")
                                     .font(.caption.weight(.bold))
-                                    .foregroundStyle(.black)
+                                    .foregroundStyle(Theme.invertedText)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 7)
-                                    .background(Color.white, in: Capsule())
+                                    .background(Theme.invertedFill, in: Capsule())
                             }
                             .buttonStyle(.plain)
                             .disabled(newGymName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .background(Theme.card.opacity(0.92), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(Theme.card.opacity(0.94), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.20), lineWidth: 1)
+                                .strokeBorder(Theme.borderStrong, lineWidth: 1)
                         )
                         .padding(.horizontal)
                         .transition(.move(edge: .top).combined(with: .opacity))
@@ -329,13 +329,13 @@ struct ExerciseLogView: View {
                             } label: {
                                 Text("\(count)")
                                     .font(.system(size: 17, weight: count == numberOfSets ? .bold : .medium, design: .rounded))
-                                    .foregroundStyle(count == numberOfSets ? .white : Theme.textTertiary)
+                                    .foregroundStyle(count == numberOfSets ? Theme.textPrimary : Theme.textTertiary)
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 40)
                                     .background {
                                         if count == numberOfSets {
                                             Capsule()
-                                                .fill(Color.white.opacity(0.18))
+                                                .fill(Theme.controlFillStrong)
                                         }
                                     }
                             }
@@ -372,7 +372,7 @@ struct ExerciseLogView: View {
                             // Set number badge
                             Text("\(index + 1)")
                                 .font(.system(size: 15, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                                 .frame(width: 44, alignment: .leading)
 
                             Spacer()
@@ -383,7 +383,7 @@ struct ExerciseLogView: View {
                                     .keyboardType(.decimalPad)
                                     .focused($focusedField, equals: .weight(id: set.id))
                                     .font(.system(size: 20, weight: .semibold, design: .rounded))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Theme.textPrimary)
                                     .multilineTextAlignment(.center)
                                     .frame(maxWidth: .infinity)
                                     .onChange(of: set.weight) { _, newWeight in
@@ -399,7 +399,7 @@ struct ExerciseLogView: View {
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 10)
-                            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(Theme.controlFillSubtle, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
                             Spacer().frame(width: 8)
 
@@ -409,7 +409,7 @@ struct ExerciseLogView: View {
                                     .keyboardType(.numberPad)
                                     .focused($focusedField, equals: .reps(id: set.id))
                                     .font(.system(size: 20, weight: .semibold, design: .rounded))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Theme.textPrimary)
                                     .multilineTextAlignment(.center)
                                     .frame(maxWidth: .infinity)
                                     .onChange(of: set.reps) { _, newReps in
@@ -425,14 +425,14 @@ struct ExerciseLogView: View {
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 10)
-                            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(Theme.controlFillSubtle, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 6)
 
                         if index < sets.count - 1 {
                             Rectangle()
-                                .fill(Color.white.opacity(0.06))
+                                .fill(Theme.border)
                                 .frame(height: 0.5)
                                 .padding(.leading, 60)
                         }
@@ -456,7 +456,7 @@ struct ExerciseLogView: View {
                             Spacer()
                             Text(String(format: "%.1f", rpe))
                                 .font(.system(size: 20, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                         }
                         .padding(.horizontal)
 
@@ -467,19 +467,18 @@ struct ExerciseLogView: View {
                             ZStack(alignment: .leading) {
                                 // Track
                                 Capsule()
-                                    .fill(Color.white.opacity(0.12))
+                                    .fill(Theme.controlFill)
                                     .frame(height: 6)
 
-                                // Solid white fill (Apple Fitness style)
                                 Capsule()
-                                    .fill(Color.white)
+                                    .fill(Theme.invertedFill)
                                     .frame(width: max(6, width * progress), height: 6)
 
                                 // Thumb
                                 Circle()
-                                    .fill(.white)
+                                    .fill(Theme.invertedFill)
                                     .frame(width: 22, height: 22)
-                                    .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                                    .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
                                     .offset(x: max(0, min(width - 22, (width - 22) * progress)))
                                     .gesture(
                                         DragGesture(minimumDistance: 0)
@@ -507,7 +506,7 @@ struct ExerciseLogView: View {
 
                     TextField("How did it feel?", text: $notes, axis: .vertical)
                         .font(.body)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                         .padding(14)
                         .background(Theme.card.opacity(0.90), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(
@@ -612,7 +611,7 @@ struct ExerciseLogView: View {
                 } label: {
                     Text("Save")
                         .font(.body.weight(.bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                 }
             }
             ToolbarItemGroup(placement: .keyboard) {
@@ -762,11 +761,11 @@ private struct SessionCard: View {
             HStack {
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(Color.white.opacity(0.8))
+                        .fill(Theme.textPrimary.opacity(0.8))
                         .frame(width: 6, height: 6)
                     Text(session.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                 }
 
                 if let gym = session.gymName, !gym.isEmpty {
@@ -779,17 +778,17 @@ private struct SessionCard: View {
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(Color.white.opacity(0.08), in: Capsule())
+                    .background(Theme.controlFillSubtle, in: Capsule())
                 }
 
                 Spacer()
                 if let rpe = session.rpe {
                     Text("RPE \(String(format: "%.0f", rpe))")
                         .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(Color.white.opacity(0.12), in: Capsule())
+                        .background(Theme.controlFill, in: Capsule())
                 }
             }
 
@@ -799,7 +798,7 @@ private struct SessionCard: View {
                     HStack(spacing: 3) {
                         Text("\(Int(set.weight))")
                             .font(.system(size: 15, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                         Text("×\(set.reps)")
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(Theme.textSecondary)
@@ -837,7 +836,7 @@ private struct CompactSessionRow: View {
                 let details = session.sets.map { "\(Int($0.weight))×\($0.reps)" }.joined(separator: "  ")
                 Text(details)
                     .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
                     .lineLimit(isExpanded ? nil : 1)
 
                 Spacer()
@@ -856,7 +855,7 @@ private struct CompactSessionRow: View {
 
             if isExpanded {
                 VStack(alignment: .leading, spacing: 8) {
-                    Divider().background(Color.white.opacity(0.1))
+                    Divider().background(Theme.border)
 
                     HStack {
                         Text(session.date.formatted(.dateTime.weekday(.wide).year()))
@@ -866,7 +865,7 @@ private struct CompactSessionRow: View {
                         if let rpe = session.rpe {
                             Text("RPE \(String(format: "%.1f", rpe))")
                                 .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                         }
                     }
 
@@ -916,10 +915,10 @@ struct SessionDetailView: View {
                                 .foregroundStyle(Theme.textSecondary)
                             Text(String(format: "%.1f", rpe))
                                 .font(.system(size: 15, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 4)
-                                .background(Color.white.opacity(0.12), in: Capsule())
+                                .background(Theme.controlFill, in: Capsule())
                         }
                     }
 
@@ -930,10 +929,10 @@ struct SessionDetailView: View {
                             Text(gym)
                                 .font(.system(size: 13, weight: .semibold, design: .rounded))
                         }
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 5)
-                        .background(Color.white.opacity(0.12), in: Capsule())
+                        .background(Theme.controlFill, in: Capsule())
                     }
                 }
 
@@ -946,7 +945,7 @@ struct SessionDetailView: View {
 
                         TextField("Gym name", text: $editedGym)
                             .font(.body)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .padding(14)
                             .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay(
@@ -966,7 +965,7 @@ struct SessionDetailView: View {
                     if isEditing {
                         TextField("How did it feel?", text: $editedNotes, axis: .vertical)
                             .font(.body)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .padding(14)
                             .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay(
@@ -982,7 +981,7 @@ struct SessionDetailView: View {
                         } else {
                             Text(session.notes)
                                 .font(.body)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                                 .padding(14)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -1003,12 +1002,12 @@ struct SessionDetailView: View {
                                 HStack {
                                     Text("\((editedSets.firstIndex(where: { $0.id == set.id }) ?? 0) + 1)")
                                         .font(.caption.weight(.bold))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.textPrimary)
                                         .frame(width: 24, alignment: .leading)
                                     TextField("Weight", value: $set.weight, format: .number)
                                         .keyboardType(.decimalPad)
                                         .font(.body.weight(.medium))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.textPrimary)
                                         .multilineTextAlignment(.trailing)
                                     Text("kg")
                                         .font(.subheadline)
@@ -1020,7 +1019,7 @@ struct SessionDetailView: View {
                                     TextField("Reps", value: $set.reps, format: .number)
                                         .keyboardType(.numberPad)
                                         .font(.body.weight(.medium))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.textPrimary)
                                         .multilineTextAlignment(.trailing)
                                     Text("reps")
                                         .font(.subheadline)
@@ -1029,19 +1028,19 @@ struct SessionDetailView: View {
                                 }
                                 .padding(.vertical, 12)
                                 .padding(.horizontal, 16)
-                                Divider().background(Color.white.opacity(0.1))
+                                Divider().background(Theme.border)
                             }
                         } else {
                             ForEach(Array(session.sets.enumerated()), id: \.element.id) { index, set in
                                 HStack {
                                     Text("\(index + 1)")
                                         .font(.caption.weight(.bold))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.textPrimary)
                                         .frame(width: 24, alignment: .leading)
 
                                     Text("\(Int(set.weight))")
                                         .font(.system(size: 17, weight: .semibold, design: .rounded))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.textPrimary)
                                     Text("kg")
                                         .font(.subheadline)
                                         .foregroundStyle(Theme.textTertiary)
@@ -1050,7 +1049,7 @@ struct SessionDetailView: View {
 
                                     Text("\(set.reps)")
                                         .font(.system(size: 17, weight: .semibold, design: .rounded))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.textPrimary)
                                     Text("reps")
                                         .font(.subheadline)
                                         .foregroundStyle(Theme.textTertiary)
@@ -1059,7 +1058,7 @@ struct SessionDetailView: View {
                                 .padding(.horizontal, 16)
 
                                 if index < session.sets.count - 1 {
-                                    Divider().background(Color.white.opacity(0.1))
+                                    Divider().background(Theme.border)
                                 }
                             }
                         }
@@ -1103,7 +1102,7 @@ struct SessionDetailView: View {
                         startEditing()
                     } label: {
                         Image(systemName: "pencil")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                     }
                 }
             }

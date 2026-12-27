@@ -115,22 +115,22 @@ final class BottleMotionObserver: ObservableObject {
 
     func start() {
         if motionManager.isDeviceMotionAvailable {
-            motionManager.deviceMotionUpdateInterval = 1.0 / 60.0
+            motionManager.deviceMotionUpdateInterval = 1.0 / 20.0
             motionManager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
                 guard let self, let gravity = motion?.gravity else { return }
-                // Calculate physical roll angle relative to gravity so water stays level with the horizon
                 let rawAngle = atan2(gravity.x, -gravity.y)
                 let clamped = max(-.pi * 0.34, min(.pi * 0.34, rawAngle))
-                withAnimation(.interactiveSpring(response: 0.22, dampingFraction: 0.72)) {
-                    self.tiltAngleRadians = -clamped
+                let target = -clamped
+                if abs(target - self.tiltAngleRadians) > 0.004 {
+                    self.tiltAngleRadians += (target - self.tiltAngleRadians) * 0.25
                 }
             }
         }
 
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 15.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                self?.wavePhase += 0.11
+                self?.wavePhase += 0.16
             }
         }
     }
@@ -154,16 +154,16 @@ private struct HomeIconBadge: View {
             RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [Color(white: 0.20), Color(white: 0.12)],
+                        colors: [Theme.badgeTop, Theme.badgeBottom],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
             RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
+                .strokeBorder(Theme.borderStrong, lineWidth: 0.8)
             Image(systemName: icon)
                 .font(.system(size: iconSize, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.92))
+                .foregroundStyle(Theme.textPrimary.opacity(0.92))
         }
         .frame(width: size, height: size)
     }
@@ -175,10 +175,13 @@ struct HomeView: View {
     @EnvironmentObject var store: NutritionStore
     @EnvironmentObject var workoutStore: WorkoutStore
     @StateObject private var weightStore = BodyWeightStore.shared
-    var onNavigateToLog: () -> Void = {}
+    @State private var navPath = NavigationPath()
+    @State private var expandedMeals: Set<MealType> = []
+    @State private var openedMealDetail: MealType? = nil
+    var onNavigateToLog: (MealType) -> Void = { _ in }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $navPath) {
             ScrollView {
                 VStack(spacing: 16) {
                     HeaderRow(weightStore: weightStore)
@@ -195,10 +198,20 @@ struct HomeView: View {
                                 meal: meal,
                                 entries: store.today.entries(for: meal),
                                 calories: store.today.calories(for: meal),
+                                expanded: Binding(
+                                    get: { expandedMeals.contains(meal) },
+                                    set: { isExpanded in
+                                        if isExpanded {
+                                            expandedMeals.insert(meal)
+                                        } else {
+                                            expandedMeals.remove(meal)
+                                        }
+                                    }
+                                ),
                                 onCopyYesterday: { store.copyYesterday(meal: meal) },
                                 onDelete: { entry in store.deleteEntry(entry) },
                                 onAddAgain: { entry in Task { await store.addEntry(entry) } },
-                                onAddFood: onNavigateToLog
+                                onAddFood: { onNavigateToLog(meal) }
                             )
                         }
                         WaterCard()
@@ -216,6 +229,20 @@ struct HomeView: View {
             .safeAreaPadding(.bottom, 100)
             .navigationDestination(for: FoodEntry.self) { entry in
                 FoodDetailView(entry: entry)
+            }
+            .navigationDestination(for: MealType.self) { meal in
+                MealDetailView(meal: meal, onAddFood: { onNavigateToLog(meal) })
+                    .onAppear {
+                        openedMealDetail = meal
+                    }
+            }
+            .onChange(of: navPath.count) { _, newCount in
+                if newCount == 0, let meal = openedMealDetail {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 1.0)) {
+                        expandedMeals.remove(meal)
+                    }
+                    openedMealDetail = nil
+                }
             }
             .task { await store.loadToday() }
         }
@@ -262,7 +289,7 @@ private struct HeaderRow: View {
             Text("Today")
                 .font(.system(size: 34, weight: .bold, design: .rounded))
                 .tracking(-0.5)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
         }
         .padding(.horizontal)
         .padding(.top, 8)
@@ -302,7 +329,7 @@ private struct DailyWeightCompactBar: View {
 
                                 if hasLoggedToday {
                                     Circle()
-                                        .fill(Color.white.opacity(0.75))
+                                        .fill(Theme.textPrimary.opacity(0.75))
                                         .frame(width: 5, height: 5)
                                 }
                             }
@@ -311,18 +338,18 @@ private struct DailyWeightCompactBar: View {
                                 if let today = weightStore.todayEntry {
                                     Text("\(String(format: "%.1f", today.weightKg)) kg")
                                         .font(.system(size: 18, weight: .bold, design: .rounded))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.textPrimary)
                                 } else if let latest = weightStore.latestEntry {
                                     Text("\(String(format: "%.1f", latest.weightKg)) kg")
                                         .font(.system(size: 18, weight: .bold, design: .rounded))
-                                        .foregroundStyle(.white.opacity(0.78))
+                                        .foregroundStyle(Theme.textPrimary.opacity(0.78))
                                     Text("Tap to log")
                                         .font(.system(size: 11, weight: .medium))
                                         .foregroundStyle(Theme.textTertiary)
                                 } else {
                                     Text("Tap to add weight")
                                         .font(.system(size: 15, weight: .semibold, design: .rounded))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.textPrimary)
                                 }
 
                                 if let delta = weightStore.deltaFromPrevious, abs(delta) >= 0.05 {
@@ -331,7 +358,7 @@ private struct DailyWeightCompactBar: View {
                                         .foregroundStyle(Theme.textSecondary)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
-                                        .background(Color.white.opacity(0.08), in: Capsule())
+                                        .background(Theme.controlFillSubtle, in: Capsule())
                                 }
                             }
                         }
@@ -354,7 +381,7 @@ private struct DailyWeightCompactBar: View {
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(Theme.textSecondary)
                             .frame(width: 30, height: 30)
-                            .background(Color.white.opacity(0.08), in: Circle())
+                            .background(Theme.controlFillSubtle, in: Circle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -368,32 +395,12 @@ private struct DailyWeightCompactBar: View {
                 } label: {
                     Image(systemName: isEditingWeight ? "checkmark" : (hasLoggedToday ? "pencil" : "plus"))
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(isEditingWeight ? .black : .white)
+                        .foregroundStyle(isEditingWeight ? Theme.invertedText : Theme.textPrimary)
                         .frame(width: 30, height: 30)
                         .background(
-                            isEditingWeight ? Color.white : Color.white.opacity(0.12),
+                            isEditingWeight ? Theme.invertedFill : Theme.controlFill,
                             in: Circle()
                         )
-                }
-                .buttonStyle(.plain)
-
-                // Statistics page button right inside the compact weight bar
-                NavigationLink {
-                    HomeStatisticsHubView(weightStore: weightStore)
-                        .environmentObject(store)
-                        .environmentObject(workoutStore)
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "chart.bar.xaxis")
-                            .font(.system(size: 11, weight: .semibold))
-                        Text("Stats")
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    }
-                    .foregroundStyle(.white.opacity(0.90))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(Color.white.opacity(0.10), in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8))
                 }
                 .buttonStyle(.plain)
             }
@@ -406,7 +413,7 @@ private struct DailyWeightCompactBar: View {
                     } label: {
                         Text("-0.5")
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
                             .background(Theme.cardAlt, in: Capsule())
@@ -418,7 +425,7 @@ private struct DailyWeightCompactBar: View {
                     } label: {
                         Text("-0.1")
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
                             .background(Theme.cardAlt, in: Capsule())
@@ -430,7 +437,7 @@ private struct DailyWeightCompactBar: View {
                             .keyboardType(.decimalPad)
                             .focused($isInputFocused)
                             .font(.system(size: 18, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 74)
                             .onSubmit { commitTypedWeight() }
@@ -445,7 +452,7 @@ private struct DailyWeightCompactBar: View {
                     .background(Theme.cardAlt, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.8)
+                            .strokeBorder(Theme.borderStrong, lineWidth: 0.8)
                     )
 
                     Button {
@@ -453,7 +460,7 @@ private struct DailyWeightCompactBar: View {
                     } label: {
                         Text("+0.1")
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
                             .background(Theme.cardAlt, in: Capsule())
@@ -465,7 +472,7 @@ private struct DailyWeightCompactBar: View {
                     } label: {
                         Text("+0.5")
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
                             .background(Theme.cardAlt, in: Capsule())
@@ -521,15 +528,14 @@ private struct SummaryRing: View {
         HStack(spacing: 20) {
             ZStack {
                 Circle()
-                    .stroke(Color.white.opacity(0.08), lineWidth: 14)
+                    .stroke(Theme.controlFillSubtle, lineWidth: 14)
                 Circle()
                     .trim(from: 0, to: progress)
                     .stroke(
-                        AngularGradient(
-                            colors: [Color(white: 0.55), Color.white],
-                            center: .center,
-                            startAngle: .degrees(0),
-                            endAngle: .degrees(360)
+                        LinearGradient(
+                            colors: [Theme.textPrimary.opacity(0.42), Theme.textPrimary],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
                         ),
                         style: StrokeStyle(lineWidth: 14, lineCap: .round)
                     )
@@ -540,7 +546,7 @@ private struct SummaryRing: View {
                     Text("\(Int(remaining))")
                         .font(.system(size: 28, weight: .bold, design: .rounded))
                         .tracking(-1)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                     Text("cal left")
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
@@ -549,9 +555,9 @@ private struct SummaryRing: View {
             .frame(width: 130, height: 130)
 
             VStack(alignment: .leading, spacing: 12) {
-                MacroBar(label: "Protein", value: nutrition.totalProtein, goal: goal.protein, color: Color(white: 0.92))
-                MacroBar(label: "Carbs",   value: nutrition.totalCarbs,   goal: goal.carbs,   color: Color(white: 0.64))
-                MacroBar(label: "Fat",     value: nutrition.totalFat,     goal: goal.fat,     color: Color(white: 0.42))
+                MacroBar(label: "Protein", value: nutrition.totalProtein, goal: goal.protein, color: Theme.textPrimary.opacity(0.92))
+                MacroBar(label: "Carbs",   value: nutrition.totalCarbs,   goal: goal.carbs,   color: Theme.textPrimary.opacity(0.60))
+                MacroBar(label: "Fat",     value: nutrition.totalFat,     goal: goal.fat,     color: Theme.textPrimary.opacity(0.35))
             }
         }
         .padding(18)
@@ -573,11 +579,11 @@ private struct MacroBar: View {
                 Spacer()
                 Text("\(Int(value))g / \(Int(goal))g")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.08))
+                    Capsule().fill(Theme.controlFillSubtle)
                     Capsule().fill(color)
                         .frame(width: geo.size.width * min(value / max(goal, 1), 1))
                         .animation(.spring(response: 0.5, dampingFraction: 1.0), value: value)
@@ -595,12 +601,12 @@ private struct MealCard: View {
     let meal: MealType
     let entries: [FoodEntry]
     let calories: Double
+    @Binding var expanded: Bool
     var onCopyYesterday: () -> Void
     var onDelete: (FoodEntry) -> Void
     var onAddAgain: (FoodEntry) -> Void
     var onAddFood: () -> Void
 
-    @State private var expanded = false
     @State private var dragOffset: CGFloat = 0
     @GestureState private var dragTranslation: CGFloat = 0
     private let actionWidth: CGFloat = 84
@@ -670,18 +676,34 @@ private struct MealCard: View {
 
                 Text(meal.rawValue)
                     .font(.headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
                 Spacer()
+
+                if expanded {
+                    NavigationLink(value: meal) {
+                        Image(systemName: "chart.pie")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                            .frame(width: 28, height: 28)
+                            .background(
+                                Theme.controlFill,
+                                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            )
+                    }
+                    .buttonStyle(.fluid)
+                    .accessibilityLabel("\(meal.rawValue) details")
+                    .transition(.scale.combined(with: .opacity))
+                }
 
                 Button {
                     onAddFood()
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                         .frame(width: 28, height: 28)
                         .background(
-                            Color.white.opacity(0.12),
+                            Theme.controlFill,
                             in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                         )
                 }
@@ -692,14 +714,18 @@ private struct MealCard: View {
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.leading, 6)
 
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Theme.textTertiary)
-                    .rotationEffect(.degrees(expanded ? 90 : 0))
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                withAnimation(.spring(response: 0.3, dampingFraction: 1.0)) { expanded.toggle() }
+                Button {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 1.0)) { expanded.toggle() }
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.textTertiary)
+                        .rotationEffect(.degrees(expanded ? 90 : 0))
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(expanded ? "Collapse \(meal.rawValue)" : "Expand \(meal.rawValue)")
             }
             .padding(16)
 
@@ -708,7 +734,7 @@ private struct MealCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("No Data")
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                     Text("Swipe right to copy yesterday")
                         .font(.subheadline)
                         .foregroundStyle(Theme.textTertiary)
@@ -757,7 +783,7 @@ private struct EntryRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(entry.name)
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                         if let brand = entry.brand {
                             Text(brand).font(.caption).foregroundStyle(Theme.textSecondary)
                         }
@@ -771,7 +797,7 @@ private struct EntryRow: View {
             Button { onAddAgain() } label: {
                 Image(systemName: "plus.circle.fill")
                     .font(.body)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Theme.textPrimary.opacity(0.85))
             }
             .buttonStyle(.fluid)
 
@@ -826,7 +852,7 @@ private struct WaterCard: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Water Intake")
                             .font(.headline)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                         Text("\(percentageInt)% of daily goal")
                             .font(.caption)
                             .foregroundStyle(Theme.textSecondary)
@@ -838,7 +864,7 @@ private struct WaterCard: View {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text("\(Int(store.today.water))")
                             .font(.system(size: 38, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .contentTransition(.numericText())
                         Text("ml")
                             .font(.system(size: 16, weight: .semibold, design: .rounded))
@@ -863,10 +889,10 @@ private struct WaterCard: View {
                                 Text("250 ml")
                                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                             }
-                            .foregroundStyle(.black)
+                            .foregroundStyle(Theme.invertedText)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 9)
-                            .background(Color.white, in: Capsule())
+                            .background(Theme.invertedFill, in: Capsule())
                         }
                         .buttonStyle(.plain)
 
@@ -879,11 +905,11 @@ private struct WaterCard: View {
                                 Text("500 ml")
                                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                             }
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 9)
                             .background(Theme.cardAlt, in: Capsule())
-                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+                            .overlay(Capsule().strokeBorder(Theme.borderStrong, lineWidth: 0.8))
                         }
                         .buttonStyle(.plain)
                     }
@@ -901,7 +927,7 @@ private struct WaterCard: View {
                             .foregroundStyle(Theme.textSecondary)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background(Color.white.opacity(0.06), in: Capsule())
+                            .background(Theme.controlFillSubtle, in: Capsule())
                         }
                         .buttonStyle(.plain)
                         .disabled(store.today.water <= 0)
@@ -1200,7 +1226,7 @@ private struct HomeStatisticsHubView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Body Weight Trend")
                                 .font(.headline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                             Text("\(weightStore.entries.count) logged day\(weightStore.entries.count == 1 ? "" : "s")")
                                 .font(.caption)
                                 .foregroundStyle(Theme.textSecondary)
@@ -1209,7 +1235,7 @@ private struct HomeStatisticsHubView: View {
                         if let latest = weightStore.latestEntry {
                             Text("\(String(format: "%.1f", latest.weightKg)) kg")
                                 .font(.system(size: 22, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                         }
                     }
 
@@ -1228,7 +1254,7 @@ private struct HomeStatisticsHubView: View {
                             .interpolationMethod(.catmullRom)
                             .foregroundStyle(
                                 LinearGradient(
-                                    colors: [Color.white.opacity(0.22), Color.clear],
+                                    colors: [Theme.textPrimary.opacity(0.22), Color.clear],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
@@ -1239,14 +1265,14 @@ private struct HomeStatisticsHubView: View {
                                 y: .value("Weight", item.weightKg)
                             )
                             .interpolationMethod(.catmullRom)
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .lineStyle(StrokeStyle(lineWidth: 2.2))
 
                             PointMark(
                                 x: .value("Date", item.date),
                                 y: .value("Weight", item.weightKg)
                             )
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(Theme.textPrimary)
                         }
                         .chartYScale(domain: minWeight...maxWeight)
                         .frame(height: 170)
@@ -1257,7 +1283,7 @@ private struct HomeStatisticsHubView: View {
                         TextField("Log today's weight (kg)...", text: $newWeightText)
                             .keyboardType(.decimalPad)
                             .font(.subheadline)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
                             .background(Theme.cardAlt, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -1271,10 +1297,10 @@ private struct HomeStatisticsHubView: View {
                         } label: {
                             Text("Save")
                                 .font(.subheadline.weight(.bold))
-                                .foregroundStyle(.black)
+                                .foregroundStyle(Theme.invertedText)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 10)
-                                .background(Color.white, in: Capsule())
+                                .background(Theme.invertedFill, in: Capsule())
                         }
                         .buttonStyle(.plain)
                     }
@@ -1293,7 +1319,7 @@ private struct HomeStatisticsHubView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("All Gym & Nutrition Trends")
                                 .font(.headline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                             Text("Calories, workouts, volume & hydration")
                                 .font(.caption)
                                 .foregroundStyle(Theme.textSecondary)
@@ -1313,7 +1339,7 @@ private struct HomeStatisticsHubView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Weight History")
                             .font(.headline)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
 
                         VStack(spacing: 0) {
                             ForEach(Array(weightStore.entries.prefix(14).enumerated()), id: \.element.id) { idx, entry in
@@ -1324,7 +1350,7 @@ private struct HomeStatisticsHubView: View {
                                     Spacer()
                                     Text("\(String(format: "%.1f", entry.weightKg)) kg")
                                         .font(.system(size: 16, weight: .bold, design: .rounded))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.textPrimary)
                                     Button {
                                         withAnimation {
                                             weightStore.deleteEntry(entry)
@@ -1379,7 +1405,7 @@ private struct TrendsHighlightsSection: View {
                     HomeIconBadge(icon: "chart.xyaxis.line", size: 34, iconSize: 14)
                     Text("Show All Gym Trends")
                         .font(.body.weight(.medium))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
@@ -1393,7 +1419,11 @@ private struct TrendsHighlightsSection: View {
             // ── Highlights header ──
             Text("Highlights")
                 .font(.title2.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
+
+            let calThisYear = store.yearlyAverageDailyCalories(year: currentYear)
+            let calLastYear = store.yearlyAverageDailyCalories(year: currentYear - 1)
+            let calAvg7 = store.averageDailyCalories(days: 7)
 
             // ── Calorie Highlight ──
             HighlightCard(
@@ -1401,19 +1431,23 @@ private struct TrendsHighlightsSection: View {
                 title: "Calorie Intake",
                 description: highlightDescription(
                     label: "calorie intake",
-                    avg7: store.averageDailyCalories(days: 7),
+                    avg7: calAvg7,
                     unit: "kcal",
-                    avgThisYear: store.yearlyAverageDailyCalories(year: currentYear),
-                    avgLastYear: store.yearlyAverageDailyCalories(year: currentYear - 1)
+                    avgThisYear: calThisYear,
+                    avgLastYear: calLastYear
                 ),
-                currentYearValue: Int(store.yearlyAverageDailyCalories(year: currentYear)),
-                lastYearValue: Int(store.yearlyAverageDailyCalories(year: currentYear - 1)),
+                currentYearValue: Int(calThisYear),
+                lastYearValue: Int(calLastYear),
                 unit: "kcal/day",
-                accentColor: Color(white: 0.88),
+                accentColor: Theme.textPrimary.opacity(0.88),
                 currentYear: currentYear,
                 destination: CalorieTrendDetailView()
                     .environmentObject(store)
             )
+
+            let exThisYear = workoutStore.yearlyAverageMonthlySessions(year: currentYear)
+            let exLastYear = workoutStore.yearlyAverageMonthlySessions(year: currentYear - 1)
+            let exAvg7 = workoutStore.averageWeeklySessions(days: 7)
 
             // ── Exercise Highlight ──
             HighlightCard(
@@ -1421,19 +1455,23 @@ private struct TrendsHighlightsSection: View {
                 title: "Workout Sessions",
                 description: highlightDescription(
                     label: "workout sessions",
-                    avg7: workoutStore.averageWeeklySessions(days: 7),
+                    avg7: exAvg7,
                     unit: "sessions/week",
-                    avgThisYear: workoutStore.yearlyAverageMonthlySessions(year: currentYear),
-                    avgLastYear: workoutStore.yearlyAverageMonthlySessions(year: currentYear - 1)
+                    avgThisYear: exThisYear,
+                    avgLastYear: exLastYear
                 ),
-                currentYearValue: Int(workoutStore.yearlyAverageMonthlySessions(year: currentYear)),
-                lastYearValue: Int(workoutStore.yearlyAverageMonthlySessions(year: currentYear - 1)),
+                currentYearValue: Int(exThisYear),
+                lastYearValue: Int(exLastYear),
                 unit: "sessions/mo",
-                accentColor: Color(white: 0.76),
+                accentColor: Theme.textPrimary.opacity(0.70),
                 currentYear: currentYear,
                 destination: ExerciseTrendDetailView()
                     .environmentObject(workoutStore)
             )
+
+            let waterThisYear = store.yearlyAverageDailyWater(year: currentYear)
+            let waterLastYear = store.yearlyAverageDailyWater(year: currentYear - 1)
+            let waterAvg7 = store.averageDailyWater(days: 7)
 
             // ── Water Highlight ──
             HighlightCard(
@@ -1441,15 +1479,15 @@ private struct TrendsHighlightsSection: View {
                 title: "Water Intake",
                 description: highlightDescription(
                     label: "water intake",
-                    avg7: store.averageDailyWater(days: 7),
+                    avg7: waterAvg7,
                     unit: "ml",
-                    avgThisYear: store.yearlyAverageDailyWater(year: currentYear),
-                    avgLastYear: store.yearlyAverageDailyWater(year: currentYear - 1)
+                    avgThisYear: waterThisYear,
+                    avgLastYear: waterLastYear
                 ),
-                currentYearValue: Int(store.yearlyAverageDailyWater(year: currentYear)),
-                lastYearValue: Int(store.yearlyAverageDailyWater(year: currentYear - 1)),
+                currentYearValue: Int(waterThisYear),
+                lastYearValue: Int(waterLastYear),
                 unit: "ml/day",
-                accentColor: Color(white: 0.68),
+                accentColor: Theme.textPrimary.opacity(0.55),
                 currentYear: currentYear,
                 destination: WaterTrendDetailView()
                     .environmentObject(store)
@@ -1532,7 +1570,7 @@ private struct HighlightCard<D: View>: View {
                         value: lastYearValue,
                         unit: unit,
                         year: currentYear - 1,
-                        color: Color.white.opacity(0.15),
+                        color: Theme.controlFillStrong,
                         maxValue: max(currentYearValue, lastYearValue),
                         isCurrent: false
                     )
@@ -1577,7 +1615,7 @@ private struct YearBar: View {
                     .overlay(alignment: .leading) {
                         Text("\(year)")
                             .font(.caption.weight(.bold))
-                            .foregroundStyle(isCurrent ? .black : .white)
+                            .foregroundStyle(isCurrent ? Theme.invertedText : Theme.textPrimary)
                             .padding(.leading, 8)
                     }
             }

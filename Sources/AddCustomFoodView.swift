@@ -38,7 +38,7 @@ struct AddCustomFoodView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Food Details")
                         .font(.title3.weight(.bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
 
                     // Food Name
                     VStack(alignment: .leading, spacing: 6) {
@@ -47,13 +47,13 @@ struct AddCustomFoodView: View {
                             .foregroundStyle(Theme.textSecondary)
                         TextField("e.g. Chicken Breast", text: $name)
                             .font(.body)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
                             .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                                    .strokeBorder(Theme.border, lineWidth: 1)
                             )
                     }
 
@@ -64,13 +64,13 @@ struct AddCustomFoodView: View {
                             .foregroundStyle(Theme.textSecondary)
                         TextField("e.g. DiSano (optional)", text: $brand)
                             .font(.body)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.textPrimary)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
                             .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                                    .strokeBorder(Theme.border, lineWidth: 1)
                             )
                     }
 
@@ -83,13 +83,13 @@ struct AddCustomFoodView: View {
                             TextField("100", text: $amount)
                                 .keyboardType(.decimalPad)
                                 .font(.body)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.textPrimary)
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 12)
                                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                                        .strokeBorder(Theme.border, lineWidth: 1)
                                 )
 
                             // Unit picker
@@ -101,7 +101,7 @@ struct AddCustomFoodView: View {
                                 HStack(spacing: 4) {
                                     Text(unit)
                                         .font(.body.weight(.medium))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Theme.textPrimary)
                                     Image(systemName: "chevron.down")
                                         .font(.system(size: 10, weight: .semibold))
                                         .foregroundStyle(Theme.textTertiary)
@@ -111,7 +111,7 @@ struct AddCustomFoodView: View {
                                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                                        .strokeBorder(Theme.border, lineWidth: 1)
                                 )
                             }
                         }
@@ -123,7 +123,7 @@ struct AddCustomFoodView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Also log to today's meal")
                                     .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Theme.textPrimary)
                                 Text(logToTodayMeal ? "Saves to Saved Foods & logs to \(meal.rawValue)" : "Saves only to Saved Foods")
                                     .font(.caption)
                                     .foregroundStyle(Theme.textSecondary)
@@ -143,14 +143,14 @@ struct AddCustomFoodView: View {
                     .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                            .strokeBorder(Theme.border, lineWidth: 1)
                     )
                 }
                 .padding(.horizontal)
 
                 // Divider
                 Rectangle()
-                    .fill(Color.white.opacity(0.06))
+                    .fill(Theme.border)
                     .frame(height: 0.5)
                     .padding(.horizontal)
 
@@ -158,7 +158,7 @@ struct AddCustomFoodView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Nutrition per serving")
                         .font(.title3.weight(.bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
 
                     // Main macros in a grid
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
@@ -261,7 +261,7 @@ private struct MacroField: View {
                 TextField("0", text: $value)
                     .keyboardType(.decimalPad)
                     .font(.body.weight(.medium))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
                 Text(unit)
                     .font(.caption)
                     .foregroundStyle(Theme.textTertiary)
@@ -288,12 +288,12 @@ private struct InlineField: View {
         HStack {
             Text(label)
                 .font(.subheadline)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
             Spacer()
             TextField("0", text: $value)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
                 .frame(width: 70)
             Text(unit)
                 .font(.caption)
@@ -305,7 +305,7 @@ private struct InlineField: View {
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.06), lineWidth: 0.5)
+                .strokeBorder(Theme.border, lineWidth: 0.5)
         )
     }
 }

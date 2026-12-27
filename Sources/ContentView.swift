@@ -18,17 +18,30 @@ struct ContentView: View {
     }
 
     @State private var workoutResetID = UUID()
+    @State private var pendingLogMeal: MealType? = nil
+    @AppStorage("appAppearance") private var appAppearanceRaw: String = AppAppearance.dark.rawValue
+
+    private var appAppearance: AppAppearance {
+        AppAppearance(rawValue: appAppearanceRaw) ?? .dark
+    }
 
     var body: some View {
         ZStack(alignment: .bottom) {
             TabView(selection: $selection) {
-                HomeView(onNavigateToLog: { selection = .log })
+                HomeView(onNavigateToLog: { meal in
+                    store.activeLogMeal = meal
+                    store.activeLogHour = meal.defaultHour
+                    pendingLogMeal = meal
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                        selection = .log
+                    }
+                })
                     .environmentObject(store)
                     .environmentObject(workoutStore)
                     .tag(Tab.home)
                     .toolbar(.hidden, for: .tabBar)
 
-                LogView()
+                LogView(pendingMealToAdd: $pendingLogMeal)
                     .environmentObject(store)
                     .tag(Tab.log)
                     .toolbar(.hidden, for: .tabBar)
@@ -53,7 +66,7 @@ struct ContentView: View {
                 }
             })
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(appAppearance.colorScheme)
         .tint(HealthRingColors.calories)
     }
 }
@@ -88,7 +101,7 @@ private struct FloatingTabBar: View {
             ZStack(alignment: .leading) {
                 // Sliding glass pill
                 Capsule()
-                    .fill(Color.white.opacity(0.14))
+                    .fill(Theme.controlFillStrong)
                     .frame(width: tabWidth, height: 56)
                     .offset(x: clampedOffset)
                     .animation(isDragging ? nil : .spring(response: 0.35, dampingFraction: 0.82), value: clampedOffset)
@@ -116,7 +129,7 @@ private struct FloatingTabBar: View {
 
                                 Text(title)
                                     .font(.system(size: 10, weight: isActive ? .bold : .medium, design: .rounded))
-                                    .foregroundStyle(isActive ? .white : Theme.textTertiary)
+                                    .foregroundStyle(isActive ? Theme.textPrimary : Theme.textTertiary)
                             }
                             .frame(width: tabWidth, height: 56)
                             .contentShape(Rectangle())
@@ -148,7 +161,7 @@ private struct FloatingTabBar: View {
         .padding(.vertical, 6)
         .glassEffect()
         .clipShape(Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+        .overlay(Capsule().strokeBorder(Theme.borderStrong, lineWidth: 1))
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
         .ignoresSafeArea(.keyboard, edges: .bottom)
